@@ -823,6 +823,26 @@
   .rc-ing { display:flex; align-items:center; gap:8px; padding:9px 10px 9px 12px; border-top:1px solid var(--border); }
   .rc-ing:first-child { border-top:none; }
   .rc-n { font-size:13.5px; font-weight:700; } .rc-a { font-size:12px; color:var(--muted); flex:1; min-width:0; }
+  .dq-home { margin:0 0 14px; padding:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; }
+  .dq-h { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .dq-h b { font-family:'Jua',sans-serif; font-size:16px; font-weight:400; color:var(--text); }
+  .dq-h span { font-size:11px; color:var(--muted); }
+  .dq-q { font-size:14px; font-weight:700; color:var(--text); margin-bottom:12px; line-height:1.4; }
+  .dq-opts { display:flex; gap:8px; }
+  .dq-opt { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:4px; background:var(--surface); border:1.5px solid var(--border); border-radius:8px; padding:6px 6px 10px; font-size:13px; font-weight:700; color:var(--text); cursor:pointer; font-family:'Noto Sans KR',sans-serif; }
+  .dq-opt:active { border-color:var(--green); }
+  .dq-row { margin-bottom:8px; }
+  .dq-l { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; font-size:13px; color:var(--text); }
+  .dq-l .me { color:var(--green); font-weight:700; } .dq-l b { font-size:12px; color:var(--muted); }
+  .dq-bar { background:var(--surface); border-radius:4px; height:8px; overflow:hidden; }
+  .dq-bar i { display:block; height:100%; background:var(--border); border-radius:4px; transition:width .5s ease; } .dq-bar i.me { background:var(--green); }
+  .dq-foot { font-size:11px; color:var(--muted); margin-top:8px; } .dq-foot.right { text-align:right; margin-top:2px; }
+  .push-ask { position:fixed; left:12px; right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:950; max-width:480px; margin:0 auto; padding:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; box-shadow:0 8px 28px rgba(0,0,0,.25); }
+  .pa-t b { display:block; font-size:14px; color:var(--text); margin-bottom:3px; } .pa-t span { font-size:12px; color:var(--muted); }
+  .pa-b { display:flex; gap:8px; margin-top:12px; } .pa-b button { flex:1; padding:11px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; font-family:'Noto Sans KR',sans-serif; }
+  .pa-b .no { background:var(--surface); border:1px solid var(--border); color:var(--muted); } .pa-b .yes { background:var(--orange); border:none; color:#fff; }
+  .eat-mini { display:flex; align-items:center; gap:6px; width:100%; margin-top:10px; padding:10px 12px; background:var(--surface); border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text); cursor:pointer; font-family:'Noto Sans KR',sans-serif; text-align:left; }
+  .eat-mini .ic { width:16px; height:16px; color:var(--orange); flex:none; } .eat-mini span { flex:1; } .eat-mini b { color:var(--orange); } .eat-mini i { color:var(--muted); font-style:normal; }
   .talk-box { margin:10px 0 14px; padding:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; }
   .talk-h { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
   .talk-h b { font-size:14px; } .talk-h span { font-size:12px; color:var(--muted); }
@@ -1235,6 +1255,10 @@
     </form>
     <button type="button" class="yt-entry" onclick="openYt()"><i class="ic" data-ic="play"></i>유튜브 요리 영상 링크로 레시피 가져오기</button>
     <div class="talk-ex"><button type="button" onclick="talkExample(this)">해장하고 싶어</button><button type="button" onclick="talkExample(this)">속 안 좋은데 가볍게</button><button type="button" onclick="talkExample(this)">친구랑 술 한잔</button><button type="button" onclick="talkExample(this)">혼자 간단히 빨리</button><button type="button" onclick="talkExample(this)">다이어트 중인데 배고파</button></div>
+  </div>
+  <div class="dq-home">
+    <div class="dq-h"><b>오늘의 투표</b><span id="home-daily-q-date"></span></div>
+    <div id="home-daily-q-card"></div>
   </div>
   <div class="pc-entry" onclick="showPage('pocha')">
     <span style="font-size:28px">🏮</span>
@@ -5779,6 +5803,7 @@ function decideMenu(name, emoji, btn) {
   if (btn) { btn.classList.add('on'); btn.innerHTML = ic('check') + '오늘 메뉴'; }
   showToast(`오늘은 ${name}로 정했어요 · 내정보에 기록돼요`);
   setTimeout(() => openMenuMore(name, emoji), 350);
+  pushAskPending = true;
   if (typeof showPwaBanner === 'function' && ateLog().length >= 2) showPwaBanner(2500);
 }
 // ── 내 기록 옮기기 (로그인 없이 폰을 바꿀 때) ──
@@ -5917,7 +5942,26 @@ function openMenuMore(name, emoji, prefer) {
   </div>`;
   el.classList.add('open');
 }
-function closeMenuMore() { const el = document.getElementById('menu-more'); if (el) el.classList.remove('open'); }
+function closeMenuMore() { const el = document.getElementById('menu-more'); if (el) el.classList.remove('open'); if (pushAskPending) { pushAskPending = false; setTimeout(askPush, 500); } }
+// 메뉴를 처음 정하고 창을 닫으면 한 번만: "끼니 때 추리가 골라 드릴까요?" (거절하면 2주 뒤에 한 번 더)
+let pushAskPending = false;
+async function askPush() {
+  try {
+    if (!PUSH_READY || !PUSH_VAPID || !('PushManager' in window) || !('Notification' in window) || Notification.permission === 'denied') return;
+    if (/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent)) return;
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent), standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (ios && !standalone) return;
+    const st = JSON.parse(localStorage.getItem('wmjPushAsk') || '{}');
+    if (st.n >= 2 || (st.at && Date.now() - st.at < 14 * 864e5)) return;
+    const reg = await pushReg(); if (!reg || await reg.pushManager.getSubscription()) return;
+    if (document.getElementById('push-ask')) return;
+    const el = document.createElement('div'); el.id = 'push-ask'; el.className = 'push-ask';
+    el.innerHTML = `<div class="pa-t"><b>끼니 때 추리가 메뉴 골라 드릴까요?</b><span>점심 11시 반, 저녁 5시 반 하루 두 번만 보내요</span></div><div class="pa-b"><button class="no">괜찮아요</button><button class="yes">알림 받기</button></div>`;
+    const done = (yes) => { localStorage.setItem('wmjPushAsk', JSON.stringify({ n: (st.n || 0) + 1, at: Date.now() })); el.remove(); if (yes) togglePush(); };
+    el.querySelector('.yes').onclick = () => done(true); el.querySelector('.no').onclick = () => done(false);
+    document.body.appendChild(el);
+  } catch (e) {}
+}
 
 function shopButtons(menuName) {
   return Object.values(SHOP_AFFILIATE).filter(s => s.enabled).map(s => `
@@ -8993,7 +9037,22 @@ const DAILY_QUESTIONS = [
   { q:'매운맛 취향은?', opts:[{label:'불닭도 거뜬해', emoji:'🔥'},{label:'순한맛이 좋아', emoji:'😌'}] },
   { q:'밥 vs 면, 오늘은?', opts:[{label:'밥', emoji:'🍚'},{label:'면', emoji:'🍜', menu:'라면'}] },
   { q:'치킨 먹을 때 뭐 찍어요?', opts:[{label:'치킨무', emoji:'🥒'},{label:'소스류', emoji:'🧴'}] },
+  { q:'비 오는 날엔?', opts:[{label:'파전', emoji:'🥞', menu:'해물파전'},{label:'칼국수', emoji:'🍜', menu:'칼국수'}] },
+  { q:'점심 국물파 고르기', opts:[{label:'김치찌개', emoji:'🍲', menu:'김치찌개'},{label:'된장찌개', emoji:'🍲', menu:'된장찌개'}] },
+  { q:'회식 2차는?', opts:[{label:'족발', emoji:'🍖', menu:'족발'},{label:'치킨', emoji:'🍗', menu:'후라이드 치킨'}] },
+  { q:'분식집에서 딱 하나만', opts:[{label:'떡볶이', emoji:'🌶️', menu:'떡볶이'},{label:'김밥', emoji:'🍱', menu:'김밥'}] },
+  { q:'고기 먹는 날', opts:[{label:'삼겹살', emoji:'🥓', menu:'삼겹살'},{label:'제육볶음', emoji:'🥩', menu:'제육볶음'}] },
+  { q:'중국집 사이드', opts:[{label:'탕수육', emoji:'🥩', menu:'탕수육'},{label:'마파두부', emoji:'🥘', menu:'마파두부'}] },
+  { q:'든든한 한 그릇', opts:[{label:'국밥', emoji:'🍲', menu:'콩나물국밥'},{label:'비빔밥', emoji:'🥗', menu:'비빔밥'}] },
+  { q:'면 땡기는 날', opts:[{label:'라면', emoji:'🍜', menu:'라면'},{label:'까르보나라', emoji:'🍝', menu:'까르보나라'}] },
+  { q:'일식 가면 뭐 먹어요?', opts:[{label:'초밥', emoji:'🍣', menu:'초밥'},{label:'연어덮밥', emoji:'🍣', menu:'연어덮밥(사케동)'}] },
+  { q:'버거 고르기', opts:[{label:'불고기버거', emoji:'🍔', menu:'불고기버거'},{label:'치킨버거', emoji:'🍔', menu:'치킨버거'}] },
+  { q:'집밥 메인은?', opts:[{label:'김치볶음밥', emoji:'🍳', menu:'김치볶음밥'},{label:'계란볶음밥', emoji:'🥚', menu:'계란볶음밥'}] },
+  { q:'찜 요리 한 판', opts:[{label:'갈비찜', emoji:'🥩', menu:'갈비찜'},{label:'닭볶음탕', emoji:'🍗', menu:'닭볶음탕'}] },
+  { q:'찌개 끝판왕', opts:[{label:'부대찌개', emoji:'🍲', menu:'부대찌개'},{label:'순두부찌개', emoji:'🍲', menu:'순두부찌개'}] },
 ];
+// 홈 '오늘의 투표'는 고르면 바로 먹으러 갈 수 있게 음식 질문만 돌림
+const FOOD_QUESTIONS = DAILY_QUESTIONS.filter(q => q.opts.every(o => o.menu));
 
 // 오늘의 질문 선택지 아이콘: 설정된 이미지 있으면 이미지, 없으면 이모지 (인라인용)
 function qOptIcon(opt, px) {
@@ -9003,10 +9062,10 @@ function qOptIcon(opt, px) {
 }
 
 function getTodayQuestion() {
-  if (DAILY_QUESTIONS.length === 0) return null;
+  if (FOOD_QUESTIONS.length === 0) return null;
   const today = new Date();
   const seed = today.getFullYear() * 10000 + (today.getMonth()+1) * 100 + today.getDate();
-  return DAILY_QUESTIONS[seed % DAILY_QUESTIONS.length];
+  return FOOD_QUESTIONS[seed % FOOD_QUESTIONS.length];
 }
 
 function getDailyQKey() {
@@ -9034,7 +9093,7 @@ async function voteDailyQ(optIdx) {
     const localCounts = q.opts.map((_, i) => sbCounts[i] || 0);
     localStorage.setItem(key, JSON.stringify({ voted: myVote, counts: localCounts }));
     showToast('이미 투표했어요!');
-    renderDailyQ(); renderFunPage && renderFunPage();
+    renderDailyQ();
     return;
   }
 
@@ -9046,61 +9105,50 @@ async function voteDailyQ(optIdx) {
   renderDailyQ();
 }
 
-function renderDailyQ() {
-  const card = document.getElementById('daily-q-card');
-  const dateEl = document.getElementById('daily-q-date');
-  if (!card) return;
-
-  const q = getTodayQuestion();
-  const today = new Date();
-  if (dateEl) dateEl.textContent = `${today.getMonth()+1}/${today.getDate()} 기준`;
-
-  // 질문 없으면 숨김
-  if (!q) {
-    document.getElementById('daily-q-wrap').style.display = 'none';
-    return;
-  }
-  document.getElementById('daily-q-wrap').style.display = 'block';
-
-  const voteData = getDailyQVotes();
-  const voted = voteData && voteData.voted !== undefined;
-  const counts = voted ? voteData.counts : q.opts.map(() => 0);
-  const total = counts.reduce((a,b) => a+b, 0);
-
-  card.innerHTML = `
-    <div style="background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:14px">
-      <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:12px;line-height:1.4">${q.q}</div>
-      ${voted ? `
-        <!-- 결과 표시 -->
-        ${q.opts.map((opt, i) => {
-          const pct = total > 0 ? Math.round(counts[i]/total*100) : 0;
-          const isVoted = voteData.voted === i;
-          return `
-          <div style="margin-bottom:8px">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-              <span style="font-size:13px;color:${isVoted ? 'var(--green)' : 'var(--text)'};font-weight:${isVoted ? '700' : '400'}">${qOptIcon(opt, 20)} ${opt.label}${isVoted ? ' ✓' : ''}</span>
-              <span style="font-size:12px;color:var(--muted);font-weight:700">${pct}%</span>
-            </div>
-            <div style="background:var(--surface);border-radius:6px;height:8px;overflow:hidden">
-              <div style="background:${isVoted ? 'var(--green)' : 'var(--border)'};height:100%;border-radius:6px;width:${pct}%;transition:width 0.5s ease"></div>
-            </div>
-          </div>`;
-        }).join('')}
-        <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px">${total > 0 ? `총 ${total}명 참여` : '첫 투표를 남겨주세요'}</div>
-      ` : `
-        <!-- 투표 버튼 -->
-        <div style="display:flex;gap:8px">
-          ${q.opts.map((opt, i) => `
-            <button onclick="voteDailyQ(${i})"
-              style="flex:1;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:6px 6px 10px;min-width:0;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s;text-align:center"
-              onmouseover="this.style.borderColor='var(--green)';this.style.color='var(--green)'"
-              onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text)'">
-              ${wcFoodVisual({name: opt.menu || opt.label, emoji: opt.emoji}, 52)}
-              ${opt.label}
-            </button>`).join('')}
-        </div>
-      `}
-    </div>`;
+function renderDailyQ() { renderDailyQInto('home-daily-q-card', 'home-daily-q-date'); renderDailyQInto('fun-daily-q-card', 'fun-daily-q-date'); }
+// 투표한 쪽(음식이 아니면 가장 많이 고른 음식)으로 '먹으러 가기'
+function dailyQEatPick(q, counts, votedIdx) {
+  const food = (o) => o && (o.menu || (menuDB.some(m => m.name === o.label) ? o.label : ''));
+  if (food(q.opts[votedIdx])) return q.opts[votedIdx];
+  const order = q.opts.map((o, i) => i).sort((a, b) => (counts[b] || 0) - (counts[a] || 0));
+  const i = order.find(i => food(q.opts[i])); return i === undefined ? null : q.opts[i];
+}
+function renderDailyQInto(cardId, dateId) {
+  const card = document.getElementById(cardId); if (!card) return;
+  const q = getTodayQuestion(), today = new Date(), dateEl = document.getElementById(dateId);
+  if (dateEl) dateEl.textContent = `${today.getMonth() + 1}/${today.getDate()}`;
+  if (!q) { card.innerHTML = `<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px">오늘의 질문을 준비 중이에요</div>`; return; }
+  const draw = (counts, votedIdx) => {
+    const total = counts.reduce((a, b) => a + b, 0);
+    if (votedIdx === null) {
+      card.innerHTML = `<div class="dq-q">${q.q}</div><div class="dq-opts">${q.opts.map((opt, i) => `<button class="dq-opt" onclick="voteDailyQ(${i})">${wcFoodVisual({ name: opt.menu || opt.label, emoji: opt.emoji }, 52)}<span>${opt.label}</span></button>`).join('')}</div><div class="dq-foot">누르면 다른 사람들 결과가 바로 보여요</div>`;
+      return;
+    }
+    const pick = dailyQEatPick(q, counts, votedIdx), mine = q.opts[votedIdx] === pick;
+    card.innerHTML = `<div class="dq-q">${q.q}</div>` + q.opts.map((opt, i) => {
+      const pct = total > 0 ? Math.round(counts[i] / total * 100) : 0, me = votedIdx === i;
+      return `<div class="dq-row"><div class="dq-l"><span class="${me ? 'me' : ''}">${qOptIcon(opt, 20)} ${opt.label}${me ? ' ✓' : ''}</span><b>${pct}%</b></div><div class="dq-bar"><i class="${me ? 'me' : ''}" style="width:${pct}%"></i></div></div>`;
+    }).join('') + `<div class="dq-foot right">${total > 0 ? `총 ${total}명 참여` : ''}</div>`
+      + (pick ? eatMini(pick.menu || pick.label, pick.emoji, mine ? '' : '1위') : '');
+  };
+  const v = getDailyQVotes();
+  if (v && v.voted !== undefined) {
+    draw(v.counts || q.opts.map(() => 0), v.voted);
+    fetchDailyQVotes(getDailyQKey()).then(({ counts }) => draw(q.opts.map((_, i) => counts[i] || 0), v.voted)).catch(() => {});
+  } else draw(q.opts.map(() => 0), null);
+}
+setTimeout(() => { try { renderDailyQ(); } catch (e) {} }, 400);
+// 커뮤니티 투표: 내가 고른 것, 아직 안 골랐으면(마감) 1위로 '먹으러 가기'
+function commVoteEat(options, counts, voted) {
+  let i = voted !== undefined ? +voted : -1;
+  if (i < 0) { const mx = Math.max(...counts); if (!mx) return ''; i = counts.indexOf(mx); }
+  return eatMini(String(options[i] || '').replace(/<[^>]*>/g, '').trim(), '', voted !== undefined ? '' : '1위');
+}
+// 작은 '먹으러 가기' 버튼 (투표 결과 아래). 누르면 해먹기·배달·근처 맛집 창
+function eatMini(name, emoji, prefix) {
+  if (!name) return '';
+  const js = String(name).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  return `<button class="eat-mini" onclick="event.stopPropagation();openMenuMore('${js}','${emoji || ''}','eat')">${ic('utensils')}<span>${prefix ? prefix + ' ' : ''}<b>${escHtml(name)}</b> 먹으러 가기</span><i aria-hidden="true">›</i></button>`;
 }
 
 // ── 배틀 토너먼트 ──
@@ -9618,66 +9666,8 @@ function renderFunPage() {
     }).join('');
   }
 
-  // 오늘의 질문
-  const qCard = document.getElementById('fun-daily-q-card');
-  const qDate = document.getElementById('fun-daily-q-date');
-  if (qCard) {
-    const q = getTodayQuestion();
-    const today = new Date();
-    if (qDate) qDate.textContent = `${today.getMonth()+1}/${today.getDate()} 기준`;
-    if (!q) {
-      qCard.innerHTML = `<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px">오늘의 질문을 준비 중이에요 👀</div>`;
-    } else {
-      const key = getDailyQKey();
-      const voteData = getDailyQVotes();
-      const voted = voteData && voteData.voted !== undefined;
-
-      const renderQCard = (counts, votedIdx) => {
-        const total = counts.reduce((a,b)=>a+b,0);
-        qCard.innerHTML = `
-          <div style="background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:14px">
-            <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:12px;line-height:1.4">${q.q}</div>
-            ${votedIdx !== null ? `
-              ${q.opts.map((opt,i)=>{
-                const pct = total>0?Math.round(counts[i]/total*100):0;
-                const isVoted = votedIdx===i;
-                return `<div style="margin-bottom:8px">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-                    <span style="font-size:13px;color:${isVoted?'var(--green)':'var(--text)'};font-weight:${isVoted?'700':'400'}">${qOptIcon(opt, 20)} ${opt.label}${isVoted?' ✓':''}</span>
-                    <span style="font-size:12px;color:var(--muted);font-weight:700">${pct}%</span>
-                  </div>
-                  <div style="background:var(--surface);border-radius:6px;height:8px;overflow:hidden">
-                    <div style="background:${isVoted?'var(--green)':'var(--border)'};height:100%;border-radius:6px;width:${pct}%;transition:width 0.5s ease"></div>
-                  </div>
-                </div>`;
-              }).join('')}
-              <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px">${total > 0 ? `총 ${total}명 참여` : '첫 투표를 남겨주세요'}</div>
-            ` : `
-              <div style="display:flex;gap:8px">
-                ${q.opts.map((opt,i)=>`
-                  <button onclick="voteDailyQ(${i}).then(()=>renderFunPage())"
-                    style="flex:1;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:6px 6px 10px;min-width:0;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s;text-align:center"
-                    onmouseover="this.style.borderColor='var(--green)';this.style.color='var(--green)'"
-                    onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text)'">
-                    ${wcFoodVisual({name: opt.menu || opt.label, emoji: opt.emoji}, 52)}
-                    ${opt.label}
-                  </button>`).join('')}
-              </div>
-            `}
-          </div>`;
-      };
-
-      if (voted) {
-        // 투표한 경우 Supabase 전체 집계 불러오기
-        fetchDailyQVotes(key).then(({ counts: sbCounts }) => {
-          const counts = q.opts.map((_, i) => sbCounts[i] || 0);
-          renderQCard(counts, voteData.voted);
-        }).catch(() => renderQCard(voteData.counts || q.opts.map(()=>0), voteData.voted));
-      } else {
-        renderQCard(q.opts.map(()=>0), null);
-      }
-    }
-  }
+  // 오늘의 질문 (홈 '오늘의 투표'와 같은 질문)
+  renderDailyQInto('fun-daily-q-card', 'fun-daily-q-date');
 
   // 알림
   renderNotifySection();
@@ -9796,7 +9786,7 @@ function openCommPostModal(postId) {
           <button class="comm-vote-btn ${voted===String(i)?'voted':''}" onclick="voteComm('${p.id}',${i});openCommPostModal('${p.id}')">${opt}</button>
           ${voted!==undefined?`<div class="comm-vote-bar"><div class="comm-vote-bar-fill" style="width:${pct}%"></div></div><div style="font-size:11px;color:var(--muted);text-align:center;margin-top:2px">${pct}%</div>`:''}
         </div>`;
-      }).join('') + `</div>`;
+      }).join('') + `</div>` + (voted !== undefined ? commVoteEat(options, counts, voted) : '');
   })();
   document.getElementById('comm-post-modal-body').innerHTML = `
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
@@ -10704,6 +10694,7 @@ function renderCommFeed(tab) {
             </div>`;
           }).join('') +
         `</div>` +
+        (voted !== undefined || isClosed ? commVoteEat(options, counts, voted) : '') +
         (!isClosed && voted === undefined && pendingVotes[p.id] !== undefined ? `<button onclick="confirmVoteComm('${p.id}')" style="width:100%;margin-top:8px;padding:11px;background:var(--orange);border:none;border-radius:12px;color:white;font-size:14px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif">✅ '${options[pendingVotes[p.id]]}'(으)로 확정하기</button><div style="font-size:11px;color:var(--muted);text-align:center;margin-top:5px">확정하기 전에는 다른 걸 눌러 바꾸거나, 같은 걸 다시 눌러 취소할 수 있어요</div>` : '') +
         (isClosed ? `<button onclick="revoteComm('${p.id}')" style="width:100%;margin-top:8px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Sans KR',sans-serif">🔄 다시 투표하기</button>` : '');
       }
