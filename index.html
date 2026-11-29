@@ -935,7 +935,7 @@
   .card-kcal { font-size:11px; font-weight:700; color:var(--orange); }
   .card-kcal span { font-size:11px; font-weight:400; color:var(--muted); }
   .card-macros { display:flex; gap:5px; margin-left:auto; }
-  .card-macro { font-size:11px; }
+  .card-macro { font-size:11px; white-space:nowrap; }
   .card-macro.c { color:#ffd166; }
   .card-macro.p { color:#06d6a0; }
   .card-macro.f { color:#ff6b6b; }
@@ -1083,8 +1083,8 @@
   }
   .card-kcal { font-size:13px; font-weight:700; color:var(--orange); }
   .card-kcal span { font-size:11px; font-weight:400; color:var(--muted); }
-  .card-macros { display:flex; gap:8px; margin-left:auto; }
-  .card-macro { font-size:11px; }
+  .card-macros { display:flex; flex-wrap:wrap; gap:2px 8px; margin-left:auto; }
+  .card-macro { font-size:11px; white-space:nowrap; }
   .card-macro.c { color:#ffd166; }
   .card-macro.p { color:#06d6a0; }
   .card-macro.f { color:#ff6b6b; }
@@ -6036,9 +6036,9 @@ function renderResults(rejectPattern, flipIndex) {
     const kcalHtml = r ? `<div class="card-nutrition">
       <div class="card-kcal">${r.calories}<span>kcal</span></div>
       <div class="card-macros">
-        <span class="card-macro c">탄${r.carbs}g</span>
-        <span class="card-macro p">단${r.protein}g</span>
-        <span class="card-macro f">지${r.fat}g</span>
+        <span class="card-macro c">탄${Math.round(r.carbs)}g</span>
+        <span class="card-macro p">단${Math.round(r.protein)}g</span>
+        <span class="card-macro f">지${Math.round(r.fat)}g</span>
       </div></div>` : '';
     const review = menuReviews[item.name] ? `<div class="card-review">"${menuReviews[item.name]}"</div>` : '';
     const whyList = (pickReasons[item.name] || []);
