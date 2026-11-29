@@ -3,6 +3,17 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "omechu-rouge.vercel.app"
+        }
+      ],
+      "destination": "https://www.omechuri.com/:path*",
+      "permanent": true
+    },
+    {
       "source": "/3d",
       "destination": "/pocha3d.html?room=street",
       "permanent": false
