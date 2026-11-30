@@ -35,10 +35,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.38.4/dist/umd/supabase.min.js"></script>
 <style>
   :root {
-    --bg:#0f0e0c; --surface:#1c1a1a; --card:#252020; --border:#3a2e2e;
+    --bg:#18181a; --surface:#222225; --card:#2a2a2e; --border:#38383d;
     --orange:#ff4757; --orange-soft:#ff6b7a; --yellow:#ffd166;
-    --green:#06d6a0; --red:#ff1744; --text:#f5f0e8; --muted:#a89a9a; --radius:20px;
-    --header-bg:rgba(15,14,12,0.92); --modal-bg:rgba(15,14,12,0.96);
+    --green:#06d6a0; --red:#ff1744; --text:#f5f0e8; --muted:#a1a1aa; --radius:20px;
+    --header-bg:rgba(24,24,26,0.92); --modal-bg:rgba(24,24,26,0.96);
   }
   [data-theme="light"] {
     --bg:#fff8f5; --surface:#fff0ec; --card:#ffffff; --border:#f0d8d8;
@@ -824,6 +824,8 @@
   .rc-ing { display:flex; align-items:center; gap:8px; padding:9px 10px 9px 12px; border-top:1px solid var(--border); }
   .rc-ing:first-child { border-top:none; }
   .rc-n { font-size:13.5px; font-weight:700; } .rc-a { font-size:12px; color:var(--muted); flex:1; min-width:0; }
+  .home-tail { margin-top:24px; padding-top:18px; border-top:1px solid var(--border); }
+  main > .talk-box:first-child { margin-top:4px; }
   .dq-home { margin:0 0 14px; padding:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; }
   .dq-h { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
   .dq-h b { font-family:'Jua',sans-serif; font-size:16px; font-weight:400; color:var(--text); }
@@ -1238,51 +1240,14 @@
 </header>
 
 <main>
-  <div class="hero">
-    <span class="hero-emoji" id="hero-chars">🍽️</span>
-    <h1>오늘 메뉴<br><em>추천해드려요</em></h1>
-    <p id="hero-sub">원하는 느낌을 고르거나, 싫은 것만 빼도 돼요</p>
-  </div>
-  <div class="find-row">
-    <label class="find-box"><i class="ic" data-ic="search"></i><input id="menu-find" type="search" placeholder="메뉴 이름으로 찾기 (예: 김치찌개)" autocomplete="off" maxlength="20" oninput="menuFindInput(this.value)" onfocus="menuFindInput(this.value)"></label>
-    <button class="fridge-btn" onclick="openFridge()"><i class="ic" data-ic="fridge"></i>냉장고 재료로</button>
-  </div>
-  <div id="menu-find-list" class="find-list"></div>
   <div class="talk-box">
-    <div class="talk-h"><b>추리에게 말로 물어보기</b><span>지금 상황을 편하게 적어 주세요</span></div>
+    <div class="talk-h"><b>추리에게 말로 물어보기</b><span>상황을 적으면 추리가 골라줘요</span></div>
     <form class="talk-row" onsubmit="event.preventDefault();talkRecommend()">
       <input id="talk-in" type="text" maxlength="60" autocomplete="off" placeholder="예) 비 오는데 따뜻하고 안 매운 거">
       <button type="submit">추리해줘</button>
     </form>
     <button type="button" class="yt-entry" onclick="openYt()"><i class="ic" data-ic="play"></i>유튜브 요리 영상 링크로 레시피 가져오기</button>
     <div class="talk-ex"><button type="button" onclick="talkExample(this)">해장하고 싶어</button><button type="button" onclick="talkExample(this)">속 안 좋은데 가볍게</button><button type="button" onclick="talkExample(this)">친구랑 술 한잔</button><button type="button" onclick="talkExample(this)">혼자 간단히 빨리</button><button type="button" onclick="talkExample(this)">다이어트 중인데 배고파</button></div>
-  </div>
-  <div class="dq-home">
-    <div class="dq-h"><b>오늘의 투표</b><span id="home-daily-q-date"></span></div>
-    <div id="home-daily-q-card"></div>
-  </div>
-  <div class="pc-entry" onclick="showPage('pocha')">
-    <span style="font-size:28px">🏮</span>
-    <div><div class="t">오메추리 먹자골목</div><div class="s" id="pc-entry-home">포차·한식·일식·중식·양식, 들어가서 같이 골라요</div></div>
-    <span class="go">들어가기</span>
-  </div>
-
-  <div class="mode-wrap">
-    <div class="mode-label">추천 방식 선택</div>
-    <div class="mode-toggle">
-      <button class="mode-btn crave active" onclick="setMode('crave')">
-        <span class="mode-icon"><i class="ic" data-ic="thumb"></i></span>이런 느낌 땡겨
-      </button>
-      <button class="mode-btn hate" onclick="setMode('hate')">
-        <span class="mode-icon"><i class="ic" data-ic="ban"></i></span>이것만은 싫어
-      </button>
-    </div>
-  </div>
-
-  <!-- 내 프리셋 -->
-  <div id="preset-my-section" style="display:none;margin-bottom:4px">
-    <div class="section-title" style="margin-bottom:8px"><i class="ic" data-ic="bolt"></i>내 프리셋 <span style="font-size:11px;font-weight:400;color:var(--muted)">(탭하면 바로 적용)</span></div>
-    <div id="preset-my-wrap" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:4px"></div>
   </div>
 
   <div class="section-title">1. 어디서 먹을까요? <span class="sec-badge">필수</span></div>
@@ -1302,6 +1267,26 @@
       <div class="cat-label">외식</div>
       <div class="cat-sub">나들이</div>
     </div>
+  </div>
+
+
+  <div class="mode-wrap">
+    <div class="mode-label">추천 방식 선택</div>
+    <div class="mode-toggle">
+      <button class="mode-btn crave active" onclick="setMode('crave')">
+        <span class="mode-icon"><i class="ic" data-ic="thumb"></i></span>이런 느낌 땡겨
+      </button>
+      <button class="mode-btn hate" onclick="setMode('hate')">
+        <span class="mode-icon"><i class="ic" data-ic="ban"></i></span>이것만은 싫어
+      </button>
+    </div>
+  </div>
+
+
+  <!-- 내 프리셋 -->
+  <div id="preset-my-section" style="display:none;margin-bottom:4px">
+    <div class="section-title" style="margin-bottom:8px"><i class="ic" data-ic="bolt"></i>내 프리셋 <span style="font-size:11px;font-weight:400;color:var(--muted)">(탭하면 바로 적용)</span></div>
+    <div id="preset-my-wrap" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:4px"></div>
   </div>
 
   <!-- 질문으로 추천받기 -->
@@ -2046,6 +2031,23 @@
     </div>
 
     <div class="result-area" id="result-area"></div>
+  </div>
+
+  <div class="home-tail">
+  <div class="find-row">
+    <label class="find-box"><i class="ic" data-ic="search"></i><input id="menu-find" type="search" placeholder="메뉴 이름으로 찾기 (예: 김치찌개)" autocomplete="off" maxlength="20" oninput="menuFindInput(this.value)" onfocus="menuFindInput(this.value)"></label>
+    <button class="fridge-btn" onclick="openFridge()"><i class="ic" data-ic="fridge"></i>냉장고 재료로</button>
+  </div>
+  <div id="menu-find-list" class="find-list"></div>
+  <div class="dq-home">
+    <div class="dq-h"><b>오늘의 투표</b><span id="home-daily-q-date"></span></div>
+    <div id="home-daily-q-card"></div>
+  </div>
+  <div class="pc-entry" onclick="showPage('pocha')">
+    <span style="font-size:28px">🏮</span>
+    <div><div class="t">오메추리 먹자골목</div><div class="s" id="pc-entry-home">포차·한식·일식·중식·양식, 들어가서 같이 골라요</div></div>
+    <span class="go">들어가기</span>
+  </div>
   </div>
 
 </main>
@@ -5800,9 +5802,11 @@ function decideMenu(name, emoji, btn) {
     log.push({ name, emoji, d: k, ts: Date.now(), how: (typeof selectedCat !== 'undefined' && selectedCat) || '', tags: (m.tags || []).slice(0, 12) });
     try { localStorage.setItem('wmjAte', JSON.stringify(log.slice(-400))); } catch (e) {}
     try { ownerRpc('log_pick', { p_menu: name, p_kind: 'decide', p_room: '' }).catch(() => {}); } catch (e) {}
+    try { ownerRpc('log_day', { p_kind: 'decide' }).catch(() => {}); } catch (e) {}
   }
   if (btn) { btn.classList.add('on'); btn.innerHTML = ic('check') + '오늘 메뉴'; }
-  showToast(`오늘은 ${name}로 정했어요 · 내정보에 기록돼요`);
+  const ds = calcDecideStreak();
+  showToast(ds >= 2 ? `오늘은 ${name}로 정했어요 · ${ds}일 연속 🔥` : `오늘은 ${name}로 정했어요 · 내정보에 기록돼요`);
   setTimeout(() => openMenuMore(name, emoji), 350);
   pushAskPending = true;
   if (typeof showPwaBanner === 'function' && ateLog().length >= 2) showPwaBanner(2500);
@@ -6007,7 +6011,7 @@ async function saveMenuImage() {
   showToast('이미지 만드는 중... 🖼️');
   try {
     const h2c = await _loadHtml2Canvas();
-    const bg = getComputedStyle(document.body).backgroundColor || '#0f0e0c';
+    const bg = getComputedStyle(document.body).backgroundColor || '#18181a';
     const canvas = await h2c(node, { backgroundColor: bg, scale: 2, useCORS: true, logging: false });
     canvas.toBlob(async (blob) => {
       if (!blob) { showToast('이미지 저장에 실패했어요'); return; }
@@ -6770,6 +6774,19 @@ function calcDietStreak() {
   return streak;
 }
 
+// '이걸로 정했어'를 누른 날이 며칠 이어졌는지 (오늘 아직 안 정했으면 어제까지)
+function calcDecideStreak() {
+  const days = new Set(ateLog().map(a => a.d)); let n = 0;
+  for (let i = 0; i < 400; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    if (days.has(k)) n++; else if (i > 0) break;
+  }
+  return n;
+}
+// 재방문 재기: 앱을 연 날만 하루 한 번 (무작위 이용자 키, 이름·기기정보 없음)
+setTimeout(() => { try { const k = todayKey(); if (localStorage.getItem('wmjDayLogged') !== k) ownerRpc('log_day', { p_kind: 'open' }).then(() => localStorage.setItem('wmjDayLogged', k)).catch(() => {}); } catch (e) {} }, 3000);
+
 function renderMyPage() {
   try { renderMyWeek(); renderAvoid(); } catch (e) {}
   resetMyAccordions();
@@ -6806,7 +6823,7 @@ function renderMyPage() {
       : `<span class="my-pchip taste" style="color:var(--muted);background:var(--card);border-color:var(--border)">입맛 분석 중</span>`;
     pStats.innerHTML = tasteChip
       + `<span class="my-pchip">추천 <b>${hist.length}</b>회</span>`
-      + `<span class="my-pchip">연속 기록 <b>${streak}</b>일</span>`;
+      + `<span class="my-pchip">메뉴 정한 날 <b>${calcDecideStreak()}</b>일 연속</span>`;
   }
 
   // 스트릭 뱃지

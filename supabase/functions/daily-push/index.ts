@@ -1,36 +1,64 @@
-// 점심·저녁 '오늘 뭐 먹지' 알림 보내기 (pg_cron이 하루 두 번 부름)
+// 점심·저녁 알림 보내기 (pg_cron이 하루 두 번 부름, 올린 이름은 rapid-action)
 // 필요한 비밀값(Supabase > Edge Functions > Secrets): VAPID_PUBLIC, VAPID_PRIVATE, CRON_SECRET
 // SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 자동으로 넣어 줌
+// - 점심: 오늘의 투표 질문으로 ("짜장면 vs 짬뽕, 눌러서 투표")
+// - 저녁: 오늘 투표 결과로 ("점심 투표는 짜장면 62%")
+// - 7일 넘게 안 온 사람: 위 대신 '다시 오세요' 알림을 2주에 한 번만, 21일 넘으면 그것만 보냄
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const LUNCH = ['김치찌개', '제육볶음', '비빔밥', '돈까스', '칼국수', '쌀국수', '김밥', '된장찌개', '냉면', '카레라이스'];
+// index.html 의 FOOD_QUESTIONS 와 같은 순서·내용이어야 함 (질문을 바꾸면 여기도 같이)
+const QS: [string, string[], string[]][] = [["치킨 vs 피자, 오늘 저녁은?",["치킨","피자"],["후라이드 치킨","피자"]],["짜장면 vs 짬뽕, 영원한 숙제",["짜장면","짬뽕"],["짜장면","짬뽕"]],["혼밥할 때 뭐 시켜요?",["치킨","족발/보쌈"],["후라이드 치킨","족발"]],["숙취 해장, 뭐로 하세요?",["해장국","라면"],["해장국","라면"]],["떡볶이에 순대, 필수 vs 선택?",["필수지!","떡볶이만으로 충분"],["순대","떡볶이"]],["야식 최강자는?",["치킨","라면"],["후라이드 치킨","라면"]],["데이트 첫 식사, 어디 가요?",["분위기 좋은 양식","부담없는 한식"],["까르보나라","비빔밥"]],["비 오는 날엔?",["파전","칼국수"],["해물파전","칼국수"]],["점심 국물파 고르기",["김치찌개","된장찌개"],["김치찌개","된장찌개"]],["회식 2차는?",["족발","치킨"],["족발","후라이드 치킨"]],["분식집에서 딱 하나만",["떡볶이","김밥"],["떡볶이","김밥"]],["고기 먹는 날",["삼겹살","제육볶음"],["삼겹살","제육볶음"]],["중국집 사이드",["탕수육","마파두부"],["탕수육","마파두부"]],["든든한 한 그릇",["국밥","비빔밥"],["콩나물국밥","비빔밥"]],["면 땡기는 날",["라면","까르보나라"],["라면","까르보나라"]],["일식 가면 뭐 먹어요?",["초밥","연어덮밥"],["초밥","연어덮밥(사케동)"]],["버거 고르기",["불고기버거","치킨버거"],["불고기버거","치킨버거"]],["집밥 메인은?",["김치볶음밥","계란볶음밥"],["김치볶음밥","계란볶음밥"]],["찜 요리 한 판",["갈비찜","닭볶음탕"],["갈비찜","닭볶음탕"]],["찌개 끝판왕",["부대찌개","순두부찌개"],["부대찌개","순두부찌개"]]];
 const DINNER = ['삼겹살', '치킨', '부대찌개', '닭갈비', '떡볶이', '족발', '감자탕', '초밥', '파스타', '마라탕'];
 const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)];
+const DAY = 864e5;
 
 Deno.serve(async (req) => {
   if (req.headers.get('x-cron-secret') !== Deno.env.get('CRON_SECRET')) return new Response('no', { status: 401 });
   const { slot } = await req.json().catch(() => ({ slot: '' }));
   if (slot !== 'lunch' && slot !== 'dinner') return new Response('bad slot', { status: 400 });
 
-  webpush.setVapidDetails('mailto:help@omechu.app', Deno.env.get('VAPID_PUBLIC')!, Deno.env.get('VAPID_PRIVATE')!);
+  webpush.setVapidDetails('mailto:aihana.maker@gmail.com', Deno.env.get('VAPID_PUBLIC')!, Deno.env.get('VAPID_PRIVATE')!);
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const { data: subs, error } = await sb.from('push_subs').select('endpoint,p256dh,auth').contains('slots', [slot]).limit(5000);
+  const { data: subs, error } = await sb.from('push_subs').select('endpoint,p256dh,auth,last_seen,nudged_at').contains('slots', [slot]).limit(5000);
   if (error) return new Response(error.message, { status: 500 });
 
-  const menu = pick(slot === 'lunch' ? LUNCH : DINNER);
-  const payload = JSON.stringify({
-    title: slot === 'lunch' ? '점심 뭐 먹지?' : '저녁 뭐 먹지?',
-    body: `오늘은 ${menu} 어때요? 눌러서 3개 골라 받기`,
-    url: '/?from=push',
-  });
-  let sent = 0, gone = 0;
+  // 한국 날짜로 오늘의 질문 (앱과 같은 계산)
+  const k = new Date(Date.now() + 9 * 3600e3);
+  const y = k.getUTCFullYear(), m = k.getUTCMonth() + 1, d = k.getUTCDate();
+  const [q, opts, menus] = QS[(y * 10000 + m * 100 + d) % QS.length];
+  let normal;
+  if (slot === 'lunch') {
+    normal = { title: '오늘의 투표 열렸어요', body: q.includes(' vs ') ? `${q} 눌러서 한 표` : `${q} ${opts[0]} vs ${opts[1]}, 눌러서 한 표`, url: '/?from=push' };
+  } else {
+    const { data: votes } = await sb.from('daily_q_votes').select('opt_idx').eq('date_key', `wmjDailyQ_${y}_${m}_${d}`);
+    const c = [0, 0]; (votes ?? []).forEach((v: { opt_idx: number }) => { if (v.opt_idx === 0 || v.opt_idx === 1) c[v.opt_idx]++; });
+    const tot = c[0] + c[1];
+    if (tot >= 3) {
+      const w = c[0] >= c[1] ? 0 : 1, pct = Math.round(c[w] / tot * 100);
+      normal = { title: '저녁 뭐 먹지?', body: `오늘 투표 1등은 ${opts[w]} (${pct}%). 저녁은 ${menus[w]} 어때요?`, url: '/?from=push' };
+    } else normal = { title: '저녁 뭐 먹지?', body: `오늘은 ${pick(DINNER)} 어때요? 눌러서 3개 골라 받기`, url: '/?from=push' };
+  }
+  const nudge = { title: '추리가 기다리고 있어요', body: '그동안 새 메뉴랑 투표가 생겼어요. 오늘 메뉴는 추리한테 맡겨요', url: '/?from=push_back' };
+
+  const now = Date.now();
+  let sent = 0, gone = 0, nudged = 0, skipped = 0;
   for (const s of subs ?? []) {
-    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600 }); sent++; }
-    catch (e) {
+    const away = now - new Date(s.last_seen || now).getTime();
+    const lastNudge = s.nudged_at ? now - new Date(s.nudged_at).getTime() : Infinity;
+    let msg = normal, isNudge = false;
+    if (away > 7 * DAY) {
+      if (slot === 'lunch' && lastNudge > 14 * DAY) { msg = nudge; isNudge = true; }
+      else if (away > 21 * DAY) { skipped++; continue; }   // 오래 안 온 사람에겐 매일 알림을 그만 보냄
+    }
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), { TTL: 3600 });
+      sent++;
+      if (isNudge) { nudged++; await sb.from('push_subs').update({ nudged_at: new Date().toISOString() }).eq('endpoint', s.endpoint); }
+    } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
       if (code === 404 || code === 410) { await sb.from('push_subs').delete().eq('endpoint', s.endpoint); gone++; }   // 앱 지웠거나 알림 끈 주소
     }
   }
-  return new Response(JSON.stringify({ slot, sent, gone }), { headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify({ slot, sent, nudged, skipped, gone }), { headers: { 'Content-Type': 'application/json' } });
 });
