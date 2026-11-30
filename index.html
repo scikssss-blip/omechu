@@ -881,7 +881,11 @@
   .pl-name { flex:1; min-width:0; text-align:left; background:none; border:none; color:var(--text); font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; padding:4px 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .pl-k { flex:none; font-size:11.5px; color:var(--muted); }
   .pl-sw { flex:none; padding:5px 8px; border-radius:8px; border:1px solid var(--border); background:none; color:var(--muted); font-size:11.5px; cursor:pointer; font-family:inherit; }
-  .yt-entry { width:100%; margin-top:8px; padding:10px; border-radius:10px; border:1px dashed var(--border); background:none; color:var(--text); font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .yt-entry { width:100%; margin-top:10px; padding:11px 12px; border-radius:8px; border:1px solid rgba(255,0,51,.35); background:rgba(255,0,51,.07); color:var(--text); cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:10px; text-align:left; }
+  .yt-entry .yt-ico { width:34px; height:34px; flex:none; display:flex; align-items:center; justify-content:center; } .yt-entry .yt-ico svg { width:30px; height:30px; }
+  .yt-entry .yt-t { flex:1; display:flex; flex-direction:column; gap:2px; } .yt-entry .yt-t b { font-size:14px; } .yt-entry .yt-t small { font-size:11.5px; color:var(--muted); }
+  .yt-entry > i { font-style:normal; color:var(--muted); font-size:18px; }
+  .cond-hint { font-style:normal; font-weight:400; font-size:11.5px; color:var(--muted); margin-left:6px; }
   .yt-msg { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
   .yt-prog { display:flex; gap:12px; align-items:flex-start; padding:10px; border-radius:10px; background:var(--surface); }
   .yt-prog img { width:112px; aspect-ratio:16/9; object-fit:cover; border-radius:8px; flex:none; }
@@ -1246,8 +1250,7 @@
       <input id="talk-in" type="text" maxlength="60" autocomplete="off" placeholder="예) 비 오는데 따뜻하고 안 매운 거">
       <button type="submit">추리해줘</button>
     </form>
-    <button type="button" class="yt-entry" onclick="openYt()"><i class="ic" data-ic="play"></i>유튜브 요리 영상 링크로 레시피 가져오기</button>
-    <div class="talk-ex"><button type="button" onclick="talkExample(this)">해장하고 싶어</button><button type="button" onclick="talkExample(this)">속 안 좋은데 가볍게</button><button type="button" onclick="talkExample(this)">친구랑 술 한잔</button><button type="button" onclick="talkExample(this)">혼자 간단히 빨리</button><button type="button" onclick="talkExample(this)">다이어트 중인데 배고파</button></div>
+    <button type="button" class="yt-entry" onclick="openYt()"><span class="yt-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="#ff0033"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg></span><span class="yt-t"><b>유튜브 영상 → 레시피로</b><small>요리 영상 링크만 붙여넣으면 재료·순서 정리</small></span><i aria-hidden="true">›</i></button>
   </div>
 
   <div class="section-title">1. 어디서 먹을까요? <span class="sec-badge">필수</span></div>
@@ -1289,24 +1292,9 @@
     <div id="preset-my-wrap" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:4px"></div>
   </div>
 
-  <!-- 질문으로 추천받기 -->
-  <div id="quiz-entry" style="display:none;margin:12px 0 0">
-    <div style="display:flex;gap:8px;align-items:center">
-      <div style="flex:1;height:1px;background:var(--border)"></div>
-      <span style="font-size:11px;color:var(--muted);white-space:nowrap">또는</span>
-      <div style="flex:1;height:1px;background:var(--border)"></div>
-    </div>
-    <button onclick="openQuizModal()"
-      style="width:100%;margin-top:10px;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:12px;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;font-family:'Noto Sans KR',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.15s"
-      onmouseover="this.style.borderColor='var(--orange)';this.style.color='var(--orange)'"
-      onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text)'">
-      <i class="ic" data-ic="help"></i>질문으로 추천받기
-    </button>
-  </div>
-
   <div id="filter-area" style="display:none">
     <div class="section-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <span>2. 조건 고르기</span>
+      <span>2. 조건 고르기 <em class="cond-hint">다 고를 필요 없어요 · 하나만 골라도, 안 골라도 돼요</em></span>
       <button id="clear-all-tags" onclick="clearAllConditions()" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;font-family:'Noto Sans KR',sans-serif">↺ 선택 전체 취소 <span id="clear-all-count"></span></button>
     </div>
 
@@ -2344,25 +2332,6 @@
 </div>
 
 <!-- 질문으로 추천받기 모달 -->
-<div id="quiz-modal-backdrop" onclick="closeQuizModal(event)" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:500;align-items:flex-end;justify-content:center">
-  <div onclick="event.stopPropagation()" style="background:var(--card);border-radius:20px 20px 0 0;width:100%;max-width:480px;padding:24px 20px 80px">
-    <!-- 핸들 -->
-    <div style="display:flex;justify-content:center;margin-bottom:16px">
-      <div style="width:36px;height:4px;background:var(--border);border-radius:2px"></div>
-    </div>
-    <!-- 진행바 -->
-    <div style="background:var(--surface);border-radius:4px;height:4px;overflow:hidden;margin-bottom:20px">
-      <div id="quiz-progress-bar" style="background:var(--orange);height:100%;border-radius:4px;width:0%;transition:width 0.3s ease"></div>
-    </div>
-    <!-- 질문 -->
-    <div id="quiz-question" style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:6px;line-height:1.4"></div>
-    <div id="quiz-sub" style="font-size:12px;color:var(--muted);margin-bottom:18px"></div>
-    <!-- 선택지 -->
-    <div id="quiz-options" style="display:flex;flex-direction:column;gap:8px"></div>
-    <!-- 뒤로가기 -->
-    <button id="quiz-back-btn" onclick="quizBack()" style="display:none;width:100%;margin-top:12px;background:none;border:none;font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Sans KR',sans-serif;padding:4px">← 이전 질문으로</button>
-  </div>
-</div>
 
 <!-- PWA 홈화면 설치 배너 -->
 <div class="pwa-banner" id="pwa-banner">
@@ -3120,8 +3089,8 @@ function renderFavSection() {
   const titleEl = section.querySelector('.fav-section-title');
   const hintEl = section.querySelector('.fav-section-header span:last-child');
   const useQuick = favTags.length === 0;
-  // 즐겨찾기가 없으면 '이런 느낌 땡겨'에서만 많이 찾는 조건을 바로 보여줌
-  if (useQuick && currentMode === 'hate') { section.style.display = 'none'; return; }
+  // 즐겨찾기가 없으면 숨김 (많이 찾는 조건은 뺌)
+  if (useQuick) { section.style.display = 'none'; return; }
   section.style.display = 'block';
   if (titleEl) titleEl.innerHTML = useQuick ? ic('flame') + '많이 찾는 조건' : ic('star') + '즐겨찾는 태그';
   if (hintEl) hintEl.textContent = useQuick ? '태그 옆 ☆ 누르면 내 조건으로 저장' : '태그 옆 ☆ 눌러서 추가';
@@ -3930,7 +3899,6 @@ function selectCat(cat) {
   document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
   document.getElementById('cat-' + cat).classList.add('active');
   document.getElementById('filter-area').style.display = 'block';
-  document.getElementById('quiz-entry').style.display = 'block';
   document.getElementById('result-area').innerHTML = '';
   document.getElementById('fixed-cta-bar').classList.add('show');
   document.getElementById('filter-area').scrollIntoView({behavior:'smooth', block:'nearest'});
