@@ -1231,6 +1231,11 @@
   }
   .modal-input:focus { border-color:var(--orange); }
   .modal-input option { background:var(--card); }
+
+  /* 버튼 모서리 8px로 통일 (카드·탭바는 그대로) */
+  .result-btn,.similar-toggle-btn,.cta-btn,.rand-one-btn,.shop-mini,.fridge-btn,.find-box,.t-round-tab,.accordion-header,#clear-all-tags,
+  button[style*="border-radius:12px"],button[style*="border-radius:20px"],button[style*="border-radius:999px"] { border-radius:8px !important; }
+  .comm-dq { margin:0 0 14px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@17.0.3/dist/twemoji.min.js" crossorigin="anonymous" defer></script>
 </head>
@@ -2023,7 +2028,7 @@
 
   <div class="home-tail">
   <div class="find-row">
-    <label class="find-box"><i class="ic" data-ic="search"></i><input id="menu-find" type="search" placeholder="메뉴 이름으로 찾기 (예: 김치찌개)" autocomplete="off" maxlength="20" oninput="menuFindInput(this.value)" onfocus="menuFindInput(this.value)"></label>
+    <label class="find-box"><i class="ic" data-ic="search"></i><input id="menu-find" type="search" placeholder="메뉴 이름 검색" autocomplete="off" maxlength="20" oninput="menuFindInput(this.value)" onfocus="menuFindInput(this.value)"></label>
     <button class="fridge-btn" onclick="openFridge()"><i class="ic" data-ic="fridge"></i>냉장고 재료로</button>
   </div>
   <div id="menu-find-list" class="find-list"></div>
@@ -6757,6 +6762,8 @@ function calcDecideStreak() {
   return n;
 }
 // 재방문 재기: 앱을 연 날만 하루 한 번 (무작위 이용자 키, 이름·기기정보 없음)
+// 처음 들어오면 6초 뒤 알림 받을지 먼저 물어봄 (안 정했으면 메뉴 정한 뒤에도 한 번 더)
+setTimeout(() => { try { if (!localStorage.getItem('wmjPushAsk')) askPush(); } catch (e) {} }, 6000);
 setTimeout(() => { try { const k = todayKey(); if (localStorage.getItem('wmjDayLogged') !== k) ownerRpc('log_day', { p_kind: 'open' }).then(() => localStorage.setItem('wmjDayLogged', k)).catch(() => {}); } catch (e) {} }, 3000);
 
 function renderMyPage() {
@@ -9095,7 +9102,7 @@ async function voteDailyQ(optIdx) {
   renderDailyQ();
 }
 
-function renderDailyQ() { renderDailyQInto('home-daily-q-card', 'home-daily-q-date'); renderDailyQInto('fun-daily-q-card', 'fun-daily-q-date'); }
+function renderDailyQ() { renderDailyQInto('home-daily-q-card', 'home-daily-q-date'); renderDailyQInto('fun-daily-q-card', 'fun-daily-q-date'); renderDailyQInto('comm-daily-q-card', 'comm-daily-q-date'); }
 // 투표한 쪽(음식이 아니면 가장 많이 고른 음식)으로 '먹으러 가기'
 function dailyQEatPick(q, counts, votedIdx) {
   const food = (o) => o && (o.menu || (menuDB.some(m => m.name === o.label) ? o.label : ''));
@@ -10645,15 +10652,19 @@ function renderCommFeed(tab) {
     return result;
   })();
 
+  const dqTop = !commFilterTag && !voteFilter && displayed.length < 4
+    ? `<div class="dq-home comm-dq"><div class="dq-h"><b>오늘의 투표</b><span id="comm-daily-q-date"></span></div><div id="comm-daily-q-card"></div></div>` : '';
+  const drawDq = () => { if (dqTop) try { renderDailyQInto('comm-daily-q-card', 'comm-daily-q-date'); } catch (e) {} };
   if (displayed.length === 0) {
     feed.innerHTML = commFilterTag
       ? `<div style="text-align:center;padding:60px 20px;color:var(--muted);font-size:13px">${commFilterTag} 후기가 아직 없어요<br>처음으로 올려 보세요</div>`
-      : `<div style="text-align:center;padding:36px 20px 10px;color:var(--muted);font-size:13px">${emptyChar('mandu','wow')}아직 글이 없어요<br>첫 글을 올려 보세요</div>${commStarter()}`;
-    return;
+      : dqTop + `<div style="text-align:center;padding:20px 20px 10px;color:var(--muted);font-size:13px">${emptyChar('mandu','wow')}아직 올라온 글이 없어요<br>첫 투표를 올려 보세요</div>${commStarter()}`;
+    drawDq(); return;
   }
 
   const starterTop = !commFilterTag && displayed.length < 4 ? commStarter() : '';
-  feed.innerHTML = starterTop + displayed.map(p => {
+  setTimeout(drawDq, 0);
+  feed.innerHTML = dqTop + starterTop + displayed.map(p => {
     const type = TYPE_INFO[p.type] || TYPE_INFO.menu;
     const liked = likedPosts.has(p.id);
     const likeCount = (p.likes || 0) + (liked && !p._liked ? 1 : 0);
