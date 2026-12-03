@@ -4433,7 +4433,7 @@ async function ytFetch() {
 }
 // ── 킵: 이번 선택(카테고리+조건)에서 추천받은 메뉴 중 마음에 드는 걸 잠깐 모아두기 ──
 let keepList = [], keepCat = '', keepSig = '';
-// 카테고리나 조건(필터)이 바뀌면 킵 목록도 새로 시작 — '이번 선택'에서만 유지
+// 카테고리나 조건(필터)이 바뀌면 킵 목록도 새로 시작 - '이번 선택'에서만 유지
 function keepSync() { if (keepCat !== selectedCat) { keepList = []; keepCat = selectedCat; } }
 function keepCheckSet(cands) { const sig = selectedCat + '|' + cands.map(m => m.name).sort().join(','); if (sig !== keepSig) { keepSig = sig; keepList = []; } }
 function isKept(name) { keepSync(); return keepList.some(m => m.name === name); }
@@ -5562,7 +5562,7 @@ function likeMenu(name, emoji) {
 //     서버(Vercel 함수)에서 생성해야 해요. (API는 누적매출 15만원 후 활성화)
 //   · API 준비되면 buildCoupangLink를 서버 호출로 바꾸면 됨. (아래 주석 참고)
 // ─────────────────────────────────────────────
-// [추적 버전 예시] 형이 파트너스에서 만든 고정 딥링크 — 검색은 안 되고 추적만 됨:
+// [추적 버전 예시] 형이 파트너스에서 만든 고정 딥링크 - 검색은 안 되고 추적만 됨:
 //   const COUPANG_DEEPLINK = 'https://link.coupang.com/a/eu5btk';
 // 쿠팡 검색: 휴대폰에서 PC 검색 주소를 열면 '연결할 수 없는 페이지'가 떠서 모바일 주소를 따로 씀
 const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -5667,7 +5667,7 @@ const MORE_ICO = {
   tv: '<rect x="3" y="6.5" width="18" height="12" rx="2.5"/><path d="M8.5 3.5 12 6.5l3.5-3"/><path d="M9.5 21h5"/>',
 };
 const moreIco = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${MORE_ICO[k]}</svg>`;
-// 메뉴 하나로 할 수 있는 것들(타일) — 더 보기 창과 레시피 창이 같이 씀
+// 메뉴 하나로 할 수 있는 것들(타일) - 더 보기 창과 레시피 창이 같이 씀
 function menuTiles(name, emoji) {
   const m = menuDB.find(x => x.name === name) || { name, emoji: emoji || '🍽️' };
   const js = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'"), hasRecipe = !!(recipeDB[name] && (recipeDB[name].steps || []).length);
@@ -5764,7 +5764,7 @@ function renderFridge() {
   const el = document.getElementById('hero-sub'); if (!el || typeof getContextBoosts !== 'function') return;
   const { label } = getContextBoosts(); if (!label.length) return;
   const hint = { '아침': '가벼운 메뉴', '점심': '밥·면·국물', '저녁': '고기·술안주', '야식': '야식', '추운 날': '따뜻한 국물', '더운 날': '시원한 메뉴' };
-  el.textContent = `지금은 ${label.join(' · ')} — ${label.map(l => hint[l]).filter(Boolean).join(', ')} 쪽을 조금 더 골라요`;
+  el.textContent = `지금은 ${label.join(' · ')} - ${label.map(l => hint[l]).filter(Boolean).join(', ')} 쪽을 조금 더 골라요`;
 })();
 // ── 오늘 본 메뉴 / 오늘 정한 메뉴 ──
 const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -10615,7 +10615,7 @@ const NICKNAMES = ['배고픈짱구','점심고민중','맛있는거좋아','식
 
 // 더미 초기 데이터 (첫 진입 시)
 function initDummyPosts() {
-  // 더미 데이터 제거 — Supabase에서 실제 글 불러옴
+  // 더미 데이터 제거 - Supabase에서 실제 글 불러옴
 }
 
 
@@ -11499,7 +11499,7 @@ window.addEventListener('appinstalled', () => {
     SECTIONS.forEach(sec => {
       const c = document.getElementById(sec.id);
       if (!c) return;
-      // 저장된 순서 복원 — 유효성 검사 후 적용
+      // 저장된 순서 복원 - 유효성 검사 후 적용
       try {
         const saved = JSON.parse(localStorage.getItem(sec.key));
         if (Array.isArray(saved) && saved.length) {
@@ -11509,7 +11509,7 @@ window.addEventListener('appinstalled', () => {
           else localStorage.removeItem(sec.key); // 오염된 순서 삭제
         }
       } catch (e) { localStorage.removeItem(sec.key); }
-      // 핸들 이벤트 — children에서만 찾은 fg의 핸들만
+      // 핸들 이벤트 - children에서만 찾은 fg의 핸들만
       getDirectFgs(c, sec.fgIds).forEach(fg => {
         const handle = fg.querySelector('.drag-handle');
         if (!handle) return;

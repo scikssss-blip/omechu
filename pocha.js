@@ -410,7 +410,7 @@
       if (myTable !== null) { myTable = null; mySeat = null; }
       pendingDoor = 'street'; walkTo(R.exit[0], R.exit[1]); return;
     }
-    // 테이블(의자·이름표 포함) 어디를 눌러도 바로 앉기 — 누른 곳에서 가장 가까운 빈자리
+    // 테이블(의자·이름표 포함) 어디를 눌러도 바로 앉기 - 누른 곳에서 가장 가까운 빈자리
     for (let t = 0; t < T(); t++) {
       const tb = R.tables[t], dx = Math.abs(x - tb.x), dy = y - tb.y, wide = tb.k === 'bar' ? 215 : 150;
       if (dx > wide || dy < -125 || dy > (tb.by ?? 80) + 30) continue;
@@ -512,7 +512,7 @@
       const comp = ctx.createDynamicsCompressor();
       master.connect(out).connect(comp).connect(ctx.destination);
       const layer = (buf, type, freq, q, gain) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ctx.createGain(); g.gain.value = gain; loop(buf).connect(f).connect(g).connect(master); return g; };
-      layer(white, 'highpass', 2200, 0.5, 0.045);                 // 쏴— 하는 가는 빗줄기
+      layer(white, 'highpass', 2200, 0.5, 0.045);                 // 쏴- 하는 가는 빗줄기
       const body = layer(white, 'bandpass', 620, 0.5, 0.11);      // 바닥에 떨어지는 굵은 비
       layer(brown, 'lowpass', 160, 0.7, 0.22);                    // 멀리서 깔리는 낮은 울림
       // 빗발이 아주 천천히 세졌다 약해졌다
@@ -840,7 +840,7 @@
         <button class="pc-leave" onclick="Pocha.leave()">🚪 골목으로 나가기</button></div>`;
     } else {
       const v = votes[myTable];
-      const voteHTML = v ? `<div class="pc-card"><div style="font-weight:700">🍽️ ${R.vote} 투표 ${v.done ? `— <span style="color:var(--orange)">${esc(v.winner)}</span> 당첨!` : `<span style="font-size:12px;color:var(--muted)">(${Math.max(0, Math.ceil((v.until - Date.now()) / 1000))}초 남음)</span>`}</div>
+      const voteHTML = v ? `<div class="pc-card"><div style="font-weight:700">🍽️ ${R.vote} 투표 ${v.done ? `- <span style="color:var(--orange)">${esc(v.winner)}</span> 당첨!` : `<span style="font-size:12px;color:var(--muted)">(${Math.max(0, Math.ceil((v.until - Date.now()) / 1000))}초 남음)</span>`}</div>
         <div class="pc-vote">${v.opts.map((o, i) => { const n = Object.values(v.picks).filter(x => x === i).length; const img = typeof getMenuImg === 'function' ? getMenuImg(o) : null;
           return `<button class="${v.picks[SID] === i ? 'mine' : ''}" ${v.done || v.picks[SID] !== undefined ? 'disabled' : ''} onclick="Pocha.vote(${i})">${img ? `<img src="${img}" alt="">` : ''}<div>${esc(o)}</div><div class="cnt">${n}표</div></button>`; }).join('')}</div>
         ${v.done ? `<button class="pc-iconbtn" style="width:100%;margin:10px 0 0;background:var(--surface);color:var(--text);border-color:var(--border);padding:9px" onclick="Pocha.findWinner()">📍 ${esc(v.winner)} 근처에서 찾기</button>` : ''}</div>` : '';

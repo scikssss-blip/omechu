@@ -728,7 +728,7 @@ async function loadHot3() {
   } catch (e) {}
 }
 setTimeout(loadHot3, 1200);
-// 밤 8시~새벽 1시: '야식 시간' — 가게에 들어오면 한 번 알리고, 앉으면 투표 버튼이 '야식 투표'로 바뀜
+// 밤 8시~새벽 1시: '야식 시간' - 가게에 들어오면 한 번 알리고, 앉으면 투표 버튼이 '야식 투표'로 바뀜
 function lateNight() { const h = new Date().getHours(); return h >= 20 || h < 1; }
 setTimeout(() => { if (RID !== 'street' && lateNight()) toast('야식 시간이에요 · 자리에 앉아 같은 테이블 사람들과 야식 투표를 열어 보세요'); }, 2500);
 // 30초마다 위치 다시 알리기 (한 번만 시작)
@@ -935,7 +935,7 @@ function ui(logOnly) {
   if ($('log')) $('log').scrollTop = 1e6;
 }
 
-// ═══ 사장님(추리)께 메뉴 물어보기 — 서버 함수 ai(owner) · 하루 40번 ═══
+// ═══ 사장님(추리)께 메뉴 물어보기 - 서버 함수 ai(owner) · 하루 40번 ═══
 const AI_READY = true;
 let askOpen = false, askBusy = false; const askLog = [];
 const ownerName = () => ((TH.owners || [])[0] || {}).nick || '사장님';
