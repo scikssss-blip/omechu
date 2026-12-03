@@ -77,6 +77,9 @@
   .ask .row { margin-top:10px; }
   .toast { position:fixed; left:50%; top:calc(64px + env(safe-area-inset-top)); transform:translateX(-50%); background:#000000b8; border:1px solid #ffffff30; border-radius:999px; padding:8px 14px; font-size:13px; opacity:0; transition:opacity .3s; pointer-events:none; white-space:nowrap; z-index:6; }
   .toast.on { opacity:1; }
+  .vsc { flex:none; background:#1b1529e6; border:1px solid #4a4063; border-radius:8px; color:#fff; font-size:12px; font-weight:700; padding:6px 9px 7px; text-align:left; white-space:nowrap; }
+  .vsc small { display:block; font-size:10px; font-weight:700; color:#ffc27a; margin-bottom:1px; }
+  .vsc i { display:block; height:4px; border-radius:2px; background:#5a6fb0; margin-top:5px; overflow:hidden; } .vsc i b { display:block; height:100%; background:#ff7a1a; }
   .err { position:fixed; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:30px; font-size:14px; line-height:1.7; z-index:9; background:#120e1e; }
 </style>
 </head>
@@ -98,6 +101,7 @@
 <script src="tap-sound.js"></script>
 <script src="menu-lite.js"></script>
 <script src="pocha-chars.js"></script>
+<script src="vs.js"></script>
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
 
@@ -364,6 +368,7 @@ function buildRoom() {
 }
 
 // ═══ 골목 ═══
+const VSPOS = {};   // 가게별 오늘의 VS 게이지 위치 (간판 위)
 const SHOPZ = { korean: { side: -1 }, japanese: { side: 1 }, chinese: { side: -1 }, western: { side: 1 } };
 const FRONT = { '-1': -4.1, '1': 4.7 };                       // 가게 앞면이 있는 x
 // ═══ 골목 가게 외관 ═══
@@ -436,6 +441,7 @@ function shopFront(id, sd, fx, z, lit) {
   const R = { korean: [9.6, 1.7, 0.55, 1.35, 3.45], japanese: [9.0, 1.5, 0.12, 1.05, 4.4], chinese: [10.4, 1.8, 0.95, 1.6, 4.0], western: [8.6, 1.8, 0, 1, 4.4] }[id];
   const u = 2.6 / (R[0] / 2), roofY = R[4] + R[1] * Math.pow(1 - u, R[3]) + R[2] * Math.pow(Math.max(0, (u - 0.78) / 0.22), 2);
   roofSign(T2.name, T2.sign[0], T2.sign[1], out(-1.0), roofY + 0.55, z, face);
+  VSPOS[id] = new THREE.Vector3(out(0.4), 3.9, z);   // 정면 간판 바로 위 (골목 카메라에서 보이는 높이)
 }
 function roofSign(name, bg, fg, x, y, z, faceY) {
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = faceY; g.rotation.x = -0.95; scene.add(g);
@@ -463,6 +469,7 @@ function buildStreet() {
   add(cyl(0.5, 0.3, 20), M.steel, -1, 1.25, pz - 0.6); add(cyl(0.45, 0.02, 20), M.tteok, -1, 1.41, pz - 0.6); steam(-1, pz - 0.6, 1.5); steam(1.2, pz - 0.6, 1.4);
   const ps = board(['오메추리 포차'], 5.2, 1.05, '#c8102e', '#fff3d6'); ps.position.set(0.25, 4.2, pz + 2.2); scene.add(ps);
   roofSign('오메추리 포차', '#c8102e', '#fff3d6', 0.25, 4.15, pz - 0.4, 0);
+  VSPOS.pocha = new THREE.Vector3(0.25, 4.95, pz + 2.2);
   lantern(-3.6, 2.7, pz + 2.1, '#ffb14a', 14); lantern(4.1, 2.7, pz + 2.1, '#ffb14a', 14);
   // 입구 문, 전구 줄, 가로등, 물웅덩이
   const gate = board(['오메추리 먹자골목'], 6.4, 1.2, '#c8102e', '#fff3d6'); gate.rotation.x = -Math.PI / 2; gate.position.set(0.3, 0.03, 21.6); scene.add(gate);      // 입구 바닥 간판
@@ -855,6 +862,34 @@ function bubble(p, text, cls, ms) {
   p.bubble = { el, tm: setTimeout(() => { el.remove(); p.bubble = null; }, ms) };
 }
 const v3 = new THREE.Vector3();
+// ═══ 오늘의 VS: 골목 간판 위 득표 게이지 + 입구 전광판, 가게 안에서는 버튼 ═══
+const vsG = {};
+function vsSetup() {
+  if (!window.VS || !sb) return;
+  VS.init(sb); window.__vsToast = (m) => toast(m);
+  if (STREET) for (const id of SHOPS) { const el = document.createElement('div'); el.className = 'vs-g'; el.style.display = 'none'; el.onclick = () => VS.open(id); document.body.appendChild(el); vsG[id] = el; }
+  VS.on(vsRefresh); vsRefresh();
+}
+function vsRefresh() {
+  if (!window.VS) return;
+  if (STREET) {
+    for (const id of SHOPS) if (vsG[id]) vsG[id].innerHTML = VS.gaugeHTML(id);
+    const row = $('vsrow');
+    if (row) { row.innerHTML = SHOPS.map(id => { const v = VS.byShop(id); if (!v) return ''; const t = v.va + v.vb, pa = t ? Math.round(v.va / t * 100) : 50;
+      return `<button class="vsc" data-vs="${id}"><small>${esc(THEMES[id].name.replace('오메추리 ', ''))} VS</small>${esc(v.a)} · ${esc(v.b)}${v.my ? ' ✓' : ''}<i style="${t ? '' : 'background:#4a4063'}"><b style="width:${pa}%;${t ? '' : 'background:#6a6083'}"></b></i></button>`; }).join('');
+      row.querySelectorAll('[data-vs]').forEach(b => b.onclick = () => VS.open(b.dataset.vs)); }
+    const b = VS.board(), el = $('hot3'); if (!b || !el) return;
+    el.innerHTML = `<b>오늘의 VS 전광판</b><span>${b.hot ? `가장 뜨거운 가게: ${esc(b.hotName.replace('오메추리 ', ''))}` : '아직 첫 표를 기다려요'}</span><span>총 ${b.total}표${b.left ? ` · 안 한 투표 ${b.left}곳` : ' · 오늘 다 했어요'}</span>`;
+    el.hidden = false; el.onclick = () => { const first = (VS.data.shops || []).find(v => !v.my); VS.open(b.left && first ? first.shop : (b.hot || 'pocha')); };
+  } else { const v = VS.byShop(RID), bt = $('vsb'); if (bt && v) bt.textContent = `🔥 오늘의 VS · ${v.a} vs ${v.b}${v.my ? ' ✓' : ''}`; }
+}
+function placeGauges() {
+  if (!STREET) return;
+  for (const id of SHOPS) { const el = vsG[id], q = VSPOS[id]; if (!el || !q || !el.innerHTML) continue;
+    v3.copy(q).project(camera); const x = (v3.x + 1) / 2 * innerWidth, y = (1 - v3.y) / 2 * innerHeight;
+    const show = v3.z < 1 && x > -40 && x < innerWidth + 40 && y > 62 && y < innerHeight - 260 && !(y < 190 && x < 200);
+    el.style.display = show ? '' : 'none'; if (show) { el.style.left = Math.min(innerWidth - 66, Math.max(66, x)) + 'px'; el.style.top = Math.max(118, y) + 'px'; } }
+}
 function placeBubbles() { for (const p of [...people.values(), ...owners]) { if (!p.bubble) continue; v3.set(p.g.position.x, p.g.position.y + 2.05, p.g.position.z).project(camera); p.bubble.el.style.display = v3.z > 1 ? 'none' : ''; p.bubble.el.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; p.bubble.el.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px'; } }
 
 // ═══ 아래 패널 ═══
@@ -871,9 +906,11 @@ function ui(logOnly) {
     panelMode = 'street';
     P.innerHTML = `<div class="where">가게를 누르면 걸어가서 들어가요 <small>· 대화는 가게 안에서 앉아야 할 수 있어요</small></div>
       <div class="shops">${SHOPS.map(id => `<button class="btn" data-shop="${id}">${THEMES[id].name.replace('오메추리 ', '')} <span class="n">👥 <b id="n-${id}">${shopCount[id] || 0}</b></span></button>`).join('')}</div>
+      <div class="shops vsrow" id="vsrow" style="margin-top:8px"></div>
       <div class="row" style="margin-top:8px"><div class="emo" style="margin:0">${EMOTES.map(e => `<button data-e="${e}" aria-label="감정 표현 ${e}">${e}</button>`).join('')}</div></div>
       <div class="foot"><a href="./?v2d=1#meokja">2D로 보기</a></div>`;
     P.querySelectorAll('[data-shop]').forEach(b => b.onclick = () => walkToShop(b.dataset.shop));
+    vsRefresh();
     P.querySelectorAll('[data-e]').forEach(b => b.onclick = () => emote(b.dataset.e));
     return;
   }
@@ -887,7 +924,9 @@ function ui(logOnly) {
   else if (mode === 'solo') P.innerHTML = `<div class="log" id="log">${logHTML}</div><div class="where">${RID === 'pocha' ? '🍶' : '🍚'} ${TH.solo} <small>· 대화 없이 빗소리와 가게 소리만 들려요</small></div><div class="row"><button class="btn" id="up">🚪 일어나기</button></div>`;
   else P.innerHTML = `<div id="game"></div><div class="log" id="log">${logHTML}</div><div class="where"><span id="where2">${whereText()}</span></div><div class="row"><input class="in" id="msg" maxlength="60" placeholder="우리 테이블에만 보여요" autocomplete="off" enterkeyhint="send"><button class="btn hot" id="go">전송</button></div><div class="row" style="margin-top:8px"><button class="btn${lateNight() ? ' hot' : ''}" id="gv">${lateNight() ? '🌙 야식 투표' : '🗳️ 메뉴 투표'}</button><button class="btn" id="gw">🏆 음식 월드컵</button><button class="btn" id="up">🚪 일어나기</button></div>${emo(EMOTES.concat('🍻'))}`;
   if (AI_READY && owners.length && (mode === 'walk' || mode === 'solo')) P.insertAdjacentHTML('beforeend', `<div class="row" style="margin-top:8px"><button class="btn" id="qa">💬 ${esc(ownerName())}께 메뉴 물어보기</button></div>`);
+  if (window.VS && mode !== 'solo') { const v = VS.byShop(RID); P.insertAdjacentHTML('afterbegin', `<div class="row" style="margin-bottom:8px"><button class="btn" id="vsb">🔥 오늘의 VS${v ? ` · ${esc(v.a)} vs ${esc(v.b)}${v.my ? ' ✓' : ''}` : ''}</button></div>`); }
   const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
+  on('vsb', () => VS.open(RID));
   on('qa', () => { askOpen = true; panelMode = ''; ui(); });
   on('qo', goOut); on('q1', () => quick(false)); on('q2', () => quick(true)); on('up', stand); on('go', say); on('gv', () => startGame('vote')); on('gw', () => startGame('wc')); renderGame();
   if ($('log')) $('log').onclick = (e) => { const sd = e.target && e.target.dataset && e.target.dataset.mute; if (!sd) return; if (muted.has(sd)) { muted.delete(sd); toast('다시 보이게 했어요'); } else { muted.add(sd); toast('이 손님의 말을 가렸어요 (이름을 다시 누르면 풀려요)'); } };
@@ -1097,14 +1136,14 @@ function frame(now) {
   for (const s of steams) { const k = (T * 0.35 + s.ph) % 1; s.s.position.set(s.x + Math.sin(k * 6 + s.ph * 9) * 0.15, s.y + k * 1.5, s.z); const sc = 0.5 + k * 1.1; s.s.scale.set(sc, sc, 1); s.s.material.opacity = Math.sin(k * Math.PI) * 0.22; }
   for (let i = 0; i < RN; i++) { const o = i * 6; rainPos[o + 1] -= rainV[i] * dt; rainPos[o + 4] -= rainV[i] * dt; if (rainPos[o + 4] < 0) rainReset(i, true); }
   rainGeo.attributes.position.needsUpdate = true;
-  placeCamera(); renderer.render(scene, camera); placeBubbles();
+  placeCamera(); renderer.render(scene, camera); placeBubbles(); placeGauges();
   requestAnimationFrame(frame);
 }
 try { if (localStorage.getItem('wmj3dLow') === '1') setQuality(true); } catch (e) {}
-ui(); connect(); requestAnimationFrame(frame);
+ui(); connect(); vsSetup(); requestAnimationFrame(frame);
 addEventListener('pagehide', () => { try { if (ch) ch.untrack(); if (lobby) lobby.untrack(); } catch (e) {} });
 $('title').textContent = TH.name; $('back').href = STREET ? './' : `pocha3d.html?room=street&from=${RID}`;
-window.__p3d = { renderer, scene, cam, humanSVG, HUMANS, owners, get sb() { return sb; }, get ch() { return ch; }, get tch() { return tch; }, get lobby() { return lobby; }, me, people, seats, tables, tap, sit, stand, quick, say, soundOn, SID, startGame, pickGame, onGame, setLook, setQuality, watchFps, get game() { return game; }, get lowQ() { return lowQ; }, get au() { return au; }, get log() { return log; } };
+window.__p3d = { renderer, scene, cam, VSPOS, camera, humanSVG, HUMANS, owners, get sb() { return sb; }, get ch() { return ch; }, get tch() { return tch; }, get lobby() { return lobby; }, me, people, seats, tables, tap, sit, stand, quick, say, soundOn, SID, startGame, pickGame, onGame, setLook, setQuality, watchFps, get game() { return game; }, get lowQ() { return lowQ; }, get au() { return au; }, get log() { return log; } };
 </script>
 </body>
 </html>

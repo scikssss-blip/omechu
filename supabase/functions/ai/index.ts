@@ -1,6 +1,7 @@
 // 오메추리 AI 기능 서버 (Gemini)
 //  - yt_recipe : 유튜브 링크 → 재료·양·조리 순서 (같은 영상은 저장해 두고 다시 씀)
 //  - owner     : 먹자골목 사장님(추리)과 짧은 대화, 메뉴 추천
+//  - vs_drafts : 운영자 화면에서 오늘의 VS 주제 초안 만들기 (운영자 비밀번호 필요)
 // 필요한 비밀값(Supabase > Edge Functions > Secrets): GEMINI_API_KEY  (선택: GEMINI_MODEL)
 // SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 자동으로 넣어 줌
 // 배포할 때 'Verify JWT' 는 끔 (앱이 익명 키로 부름. 대신 user_key+secret 으로 확인)
@@ -105,7 +106,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ ok: false, reason: 'method' }, 405);
   const body = await req.json().catch(() => ({}));
   const { action, user_key, secret } = body || {};
-  if (!['yt_recipe', 'owner', 'talk', 'yt_refresh'].includes(action)) return json({ ok: false, reason: 'action' }, 400);
+  if (!['yt_recipe', 'owner', 'talk', 'yt_refresh', 'vs_drafts'].includes(action)) return json({ ok: false, reason: 'action' }, 400);
   if (!Deno.env.get('GEMINI_API_KEY')) return json({ ok: false, reason: '아직 준비 중이에요' }, 503);
 
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -120,6 +121,34 @@ Deno.serve(async (req) => {
       if (r === 'gone') gone++; else if (r) fresh++;
     }
     return json({ ok: true, checked: (old || []).length, fresh, gone });
+  }
+  // 운영자 화면: 오늘의 VS 주제 초안 만들기 (운영자 비밀번호 확인 → draft로 저장, 승인은 운영자가)
+  if (action === 'vs_drafts') {
+    const pass = String(body.pass || '');
+    const { data: okAdmin } = await sb.rpc('admin_login', { p_pass: pass });
+    if (okAdmin !== true) return json({ ok: false, reason: '비밀번호가 맞지 않아요' }, 401);
+    const SHOP = { pocha: '포장마차(술·안주·야식)', korean: '한식집', japanese: '일식집', chinese: '중식집', western: '양식집(파스타·피자·스테이크·버거)' } as Record<string, string>;
+    const shops = Object.keys(SHOP).includes(body.shop) ? [body.shop] : Object.keys(SHOP);
+    const n = Math.min(10, Math.max(1, +body.n || 5));
+    const { data: recent } = await sb.from('vs_pool').select('shop_type,option_a,option_b').neq('status', 'rejected').order('id', { ascending: false }).limit(400);
+    const k = new Date(Date.now() + 9 * 3600e3), month = k.getUTCMonth() + 1;
+    const prompt = `메뉴 추천 앱 '오메추리' 먹자골목의 가게별 '오늘의 VS 투표' 주제를 만들어 줘. 가게마다 ${n}개씩.
+가게: ${shops.map((s) => `${s}=${SHOP[s]}`).join(', ')}
+규칙:
+- A와 B는 그 가게 컨셉에 맞는 메뉴·술·취향(예: 부먹/찍먹). 각각 8자 이내.
+- hint는 30자 이내 한 줄. 음식을 설명하지 말고, 사용자가 자기 상황에 대입해 고민하게 만드는 질문이나 상황. 유형: 상황형("새벽 1시 야식, 배달 앱 켠 당신의 선택은?"), 정체성형("당신의 근본 술은?"), 가정형("평생 하나만 먹어야 한다면?"), 선언형("인류의 영원한 숙제").
+- 한쪽을 깎아내리지 말 것. 정치·특정 집단 비하 금지.
+- 지금은 ${month}월. 계절·날씨를 반영해도 좋음.
+- 이미 있는 주제와 겹치지 말 것: ${(recent || []).map((r) => `${r.option_a}/${r.option_b}`).join(', ')}
+JSON만 출력: {"items":[{"shop":"pocha","a":"","b":"","hint":""}]}`;
+    let items: any[] = [];
+    try { const raw = await gemini([{ text: prompt }], true, 4096, false, true, 40000); items = (JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')).items || []); }
+    catch (e) { return json({ ok: false, reason: 'AI가 지금 붐벼요. 잠시 후 다시 해 주세요', detail: String(e).slice(0, 300) }, 503); }
+    const have = new Set((recent || []).map((r) => `${r.shop_type}|${r.option_a}|${r.option_b}`));
+    const rows = items.filter((x) => shops.includes(x?.shop) && x.a && x.b).map((x) => ({ shop_type: x.shop, option_a: String(x.a).trim().slice(0, 12), option_b: String(x.b).trim().slice(0, 12), hint: String(x.hint || '').trim().slice(0, 40), status: 'draft' }))
+      .filter((r) => !have.has(`${r.shop_type}|${r.option_a}|${r.option_b}`));
+    if (rows.length) await sb.from('vs_pool').insert(rows);
+    return json({ ok: true, added: rows.length });
   }
   const { data: okUser } = await sb.rpc('_owner_ok', { p_user_key: user_key, p_secret: secret });
   if (!okUser) return json({ ok: false, reason: '사용자 확인이 안 돼요' }, 401);

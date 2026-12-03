@@ -60,5 +60,17 @@ Deno.serve(async (req) => {
       if (code === 404 || code === 410) { await sb.from('push_subs').delete().eq('endpoint', s.endpoint); gone++; }   // 앱 지웠거나 알림 끈 주소
     }
   }
-  return new Response(JSON.stringify({ slot, sent, nudged, skipped, gone }), { headers: { 'Content-Type': 'application/json' } });
+  // 운영자 기기에만: 오늘의 VS 주제 재고 부족·소진 알림 (점심 때 한 번)
+  let admin = 0;
+  if (slot === 'lunch') {
+    const { data: al } = await sb.from('vs_alerts').select('id,shop_type,kind,msg').eq('notified', false).limit(20);
+    if (al && al.length) {
+      const NM: Record<string, string> = { pocha: '포차', korean: '밥상', japanese: '스시야', chinese: '반점', western: '비스트로' };
+      const body = al.map((a: { shop_type: string; msg: string }) => `${NM[a.shop_type] || a.shop_type}: ${a.msg}`).join(' · ').slice(0, 180);
+      const { data: ads } = await sb.from('push_subs').select('endpoint,p256dh,auth').eq('is_admin', true).limit(5);
+      for (const s of ads ?? []) { try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: '오늘의 VS 주제를 채워 주세요', body, url: '/admin.html' }), { TTL: 86400 }); admin++; } catch (e) {} }
+      if (admin) await sb.from('vs_alerts').update({ notified: true }).in('id', al.map((a: { id: number }) => a.id));
+    }
+  }
+  return new Response(JSON.stringify({ slot, sent, nudged, skipped, gone, admin }), { headers: { 'Content-Type': 'application/json' } });
 });

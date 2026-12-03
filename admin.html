@@ -32,6 +32,7 @@
   .empty { color:var(--muted); text-align:center; padding:30px 0; font-size:14px; }
   .actions { display:flex; gap:6px; flex-shrink:0; }
   .text { white-space:pre-wrap; word-break:break-all; font-size:14px; line-height:1.5; }
+  .vs-ed { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .vs-ed input { padding:9px; font-size:13px; } .vs-ed .h { grid-column:1/3; }
   .bar { height:8px; background:var(--orange); border-radius:4px; margin-top:4px; }
   #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#000c; padding:10px 16px; border-radius:10px; display:none; font-size:13px; }
 </style>
@@ -53,6 +54,7 @@
       <button data-tab="reports" onclick="go('reports')">🚨 신고</button>
       <button data-tab="requests" onclick="go('requests')">📮 메뉴 건의</button>
       <button data-tab="top" onclick="go('top')">🔥 인기 메뉴</button>
+      <button data-tab="vs" onclick="go('vs')">🆚 오늘의 VS</button>
       <button data-tab="posts" onclick="go('posts')">📝 최근 글</button>
       <button data-tab="settings" onclick="go('settings')">⚙️ 설정</button>
       <button onclick="logout()" style="margin-left:auto">로그아웃</button>
@@ -95,7 +97,7 @@ function show() { document.getElementById('login').style.display = 'none'; docum
 function go(t) {
   tab = t;
   document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  ({ stats: vStats, reports: vReports, requests: vRequests, top: vTop, posts: vPosts, settings: vSettings })[t]();
+  ({ stats: vStats, reports: vReports, requests: vRequests, top: vTop, vs: vVs, posts: vPosts, settings: vSettings })[t]();
 }
 const V = html => document.getElementById('view').innerHTML = html;
 
@@ -163,6 +165,71 @@ async function vPosts() {
         <div class="text" style="margin-top:4px">${esc(p.text)}</div>
         <div class="meta">${when(p.created_at)} · ❤️ ${p.likes || 0} · 💬 ${p.comments || 0}</div></div>
       <div class="actions"><button class="danger" onclick="delPost('${esc(p.id)}')">삭제</button></div></div>`).join(''));
+}
+
+
+// ── 오늘의 VS: 주제 승인·수정·반려, 재고, AI 초안 ──
+const SHOP_NM = { pocha:'포차', korean:'밥상(한식)', japanese:'스시야(일식)', chinese:'반점(중식)', western:'비스트로(양식)' };
+let vsStatus = 'draft';
+async function vVs() {
+  V('<div class="empty">불러오는 중...</div>');
+  const d = await call('admin_vs_list', { p_status: vsStatus });
+  const stock = Object.entries(d.stock || {}).map(([k, n]) => `<div class="stat"><small>${SHOP_NM[k]} 승인 재고</small><b style="${n < 5 ? 'color:#ff6b81' : ''}">${n}</b>${n < 5 ? '<small>5개 미만 · 채워 주세요</small>' : ''}</div>`).join('');
+  const alerts = (d.alerts || []).slice(0, 5).map(a => `<div class="meta">${esc(a.day)} · ${SHOP_NM[a.shop] || esc(a.shop)} · ${esc(a.msg)}</div>`).join('');
+  const st = [['draft', `승인 대기 ${d.drafts || 0}`], ['approved', '승인됨(올라갈 순서)'], ['used', '사용함'], ['rejected', '반려']];
+  const items = (d.items || []).map(x => `<div class="row" style="display:block" data-id="${x.id}">
+      <div class="meta" style="margin:0 0 6px">${SHOP_NM[x.shop] || esc(x.shop)} · #${x.id}${x.used_at ? ' · ' + when(x.used_at) + ' 사용' : ''}</div>
+      <div class="vs-ed"><input class="a" maxlength="12" value="${esc(x.a)}" placeholder="A"><input class="b" maxlength="12" value="${esc(x.b)}" placeholder="B">
+        <input class="h" maxlength="40" value="${esc(x.hint)}" placeholder="상황·질문 한 줄 (30자 이내)"></div>
+      <div class="actions" style="margin-top:8px">${x.status !== 'approved' && x.status !== 'used' ? `<button class="primary" onclick="vsSave(this,'approved')">승인</button>` : ''}
+        <button onclick="vsSave(this,'${x.status === 'used' ? 'approved' : x.status}')">수정 저장</button>
+        ${x.status !== 'rejected' && x.status !== 'used' ? `<button class="danger" onclick="vsSave(this,'rejected')">반려</button>` : ''}</div></div>`).join('');
+  V(`<div class="grid" style="margin-bottom:12px">${stock}</div>
+    ${alerts ? `<div style="margin-bottom:12px"><div style="font-size:13px;margin-bottom:4px">최근 알림</div>${alerts}</div>` : ''}
+    <div class="card" style="background:var(--surface)">
+      <div style="font-size:14px;margin-bottom:8px">AI로 초안 만들기 <span class="meta">· 승인 대기로 들어가요</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><select id="vs-shop" style="padding:9px;border-radius:8px;background:var(--card);color:var(--text);border:1px solid var(--border)"><option value="all">가게 전체</option>${Object.entries(SHOP_NM).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+        <select id="vs-n" style="padding:9px;border-radius:8px;background:var(--card);color:var(--text);border:1px solid var(--border)"><option>3</option><option selected>5</option><option>10</option></select>
+        <button class="primary" id="vs-ai" onclick="vsAi()">초안 만들기</button></div>
+      <div style="margin-top:12px;font-size:14px">직접 추가</div>
+      <div class="vs-ed" style="margin-top:6px"><select id="vs-nshop" class="h" style="padding:9px;border-radius:8px;background:var(--card);color:var(--text);border:1px solid var(--border)">${Object.entries(SHOP_NM).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+        <input id="vs-na" maxlength="12" placeholder="A (8자 이내)"><input id="vs-nb" maxlength="12" placeholder="B (8자 이내)"><input id="vs-nh" class="h" maxlength="40" placeholder="상황·질문 한 줄 (예: 당신의 근본 술은?)"></div>
+      <button style="margin-top:8px" onclick="vsAdd()">승인해서 추가</button>
+      <div style="margin-top:12px"><button id="vs-push" onclick="vsPushMe()">이 기기로 재고 알림 받기</button> <span class="meta">앱에서 알림을 켠 폰에서 눌러 주세요</span></div>
+    </div>
+    <div class="tabs" style="margin-top:4px">${st.map(([k, n]) => `<button class="${vsStatus === k ? 'on' : ''}" onclick="vsStatus='${k}';vVs()">${n}</button>`).join('')}</div>
+    ${items || '<div class="empty">여기는 비어 있어요</div>'}
+    <div class="meta" style="margin-top:10px">hint 규칙: 음식 설명 말고 상황·정체성·가정·선언형 질문 · 30자 이내 · 한쪽 깎아내리기·정치·비하 금지</div>`);
+}
+async function vsSave(btn, status) {
+  const r = btn.closest('[data-id]'), q = (c) => r.querySelector(c).value.trim();
+  if (!q('.a') || !q('.b')) return toast('A와 B를 채워 주세요');
+  await call('admin_vs_save', { p_id: +r.dataset.id, p_a: q('.a'), p_b: q('.b'), p_hint: q('.h'), p_status: status });
+  toast(status === 'approved' ? '승인했어요' : status === 'rejected' ? '반려했어요' : '저장했어요'); vVs();
+}
+async function vsAdd() {
+  const g = (id) => document.getElementById(id).value.trim();
+  if (!g('vs-na') || !g('vs-nb')) return toast('A와 B를 채워 주세요');
+  const n = await call('admin_vs_add', { p_items: [{ shop: g('vs-nshop'), a: g('vs-na'), b: g('vs-nb'), hint: g('vs-nh') }], p_status: 'approved' });
+  toast(n ? '추가했어요' : '이미 있는 주제예요'); vVs();
+}
+async function vsAi() {
+  const b = document.getElementById('vs-ai'); b.disabled = true; b.textContent = '만드는 중… (20초쯤)';
+  try {
+    const r = await fetch('https://arodifxcwdehcezybhrh.supabase.co/functions/v1/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_fHCAe5O2yY_EPtZhdGPyJg_cHPkjgiB', Authorization: 'Bearer sb_publishable_fHCAe5O2yY_EPtZhdGPyJg_cHPkjgiB' },
+      body: JSON.stringify({ action: 'vs_drafts', pass: PASS, shop: document.getElementById('vs-shop').value, n: +document.getElementById('vs-n').value }) });
+    const d = await r.json();
+    toast(d.ok ? `초안 ${d.added}개를 승인 대기에 넣었어요` : (d.reason || '실패했어요'));
+  } catch (e) { toast('연결이 불안정해요'); }
+  vsStatus = 'draft'; vVs();
+}
+async function vsPushMe() {
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = reg && await reg.pushManager.getSubscription();
+    if (!sub) return toast('먼저 앱에서 알림을 켜 주세요 (같은 폰, 같은 브라우저)');
+    const ok = await call('admin_push_mark', { p_endpoint: sub.endpoint, p_on: true });
+    toast(ok ? '이 기기로 재고 알림을 보낼게요 (점심 알림 때)' : '앱에서 알림을 다시 켜고 해 주세요');
+  } catch (e) { toast('이 브라우저에서는 알림을 쓸 수 없어요'); }
 }
 
 function vSettings() {

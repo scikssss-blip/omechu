@@ -826,7 +826,7 @@
       const c = roomCounts();
       body = nearCard + `<div class="pc-card"><div style="font-weight:700;margin-bottom:10px">어디로 들어갈까요?</div><div class="pc-tables">
         ${SHOPS.map(id => `<div class="pc-trow"><div><div style="font-size:13px;font-weight:700">${ROOMS[id].name} <span style="color:var(--muted);font-weight:400">${ROOMS[id].kind}</span></div>
-          <div style="font-size:11px;color:var(--muted);margin-top:2px">${c[id] ? `지금 ${c[id]}명 있어요` : '아직 아무도 없어요'}</div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${c[id] ? `지금 ${c[id]}명 있어요` : '아직 아무도 없어요'}</div>${vsLine(id)}</div>
           <div style="display:flex;gap:6px"><button class="pc-ghost" onclick="Pocha.go('${id}')">걸어가기</button><button onclick="Pocha.quickGo('${id}')">바로 앉기</button></div></div>`).join('')}
         </div></div>
         <div style="font-size:11px;color:var(--muted);text-align:center;line-height:1.6">대화는 저장되지 않아요. 같은 테이블에 앉은 사람끼리만 보여요.<br>불편한 손님은 캐릭터를 눌러 말을 숨길 수 있어요.</div>`;
@@ -858,7 +858,19 @@
     const sy = document.getElementById('pc-say'); if (sy) { sy.value = prevSay; if (hadSay) sy.focus(); }
     const log = document.getElementById('pc-log'); if (log) log.scrollTop = log.scrollHeight;
   }
+  // 오늘의 VS (vs.js): 가게 줄마다 한 줄, 누르면 투표 창
+  function vsLine(id) {
+    if (!window.VS) return '';
+    const v = VS.byShop(id); if (!v) return '';
+    const t = v.va + v.vb, pa = t ? Math.round(v.va / t * 100) : 50;
+    return `<button onclick="VS.open('${id}')" style="display:block;width:100%;margin-top:6px;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:11.5px;color:var(--text);cursor:pointer;font-family:inherit">
+      <span style="color:var(--orange);font-weight:700">오늘의 VS</span> ${esc(v.a)} vs ${esc(v.b)}${v.my ? ' ✓' : ''}
+      <span style="display:block;height:4px;border-radius:2px;background:${t ? '#5a6fb0' : 'var(--border)'};margin-top:5px;overflow:hidden"><i style="display:block;height:100%;width:${pa}%;background:${t ? '#ff7a1a' : 'var(--border)'}"></i></span></button>`;
+  }
+  let vsHooked = false;
+  function vsHook() { if (vsHooked || !window.VS || typeof sb === 'undefined') return; vsHooked = true; VS.init(sb); VS.on(() => { if (isOpen && room === 'street') renderPanel(); }); }
   function render() {
+    vsHook();
     const root = document.getElementById('pocha-root'); if (!root || document.getElementById('page-pocha').style.display === 'none') return;
     ensureShell(root);
     updateWorld(); renderPanel();
