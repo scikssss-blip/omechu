@@ -40,8 +40,8 @@
   }
 
   function say(m) { if (typeof window.showToast === 'function') window.showToast(m); else if (typeof window.__vsToast === 'function') window.__vsToast(m); }
-  const img = (n) => { try { if (typeof window.getMenuImg === 'function') { const u = window.getMenuImg(n); if (u) return u; } const m = (window.menuDB || []).find((x) => x.name === n); return m && m.img || null; } catch (e) { return null; } };
-  const emo = (n) => { const m = (window.menuDB || []).find((x) => x.name === n); return m ? m.emoji : '🍽️'; };
+  const img = (n) => { try { if (typeof window.getMenuImg === 'function') { const u = window.getMenuImg(n); if (u) return u; } const db = window.menuDB || []; const m = db.find((x) => x.name === n && x.img) || db.find((x) => x.img && n.length >= 2 && x.name.startsWith(n)); return m && m.img || null; } catch (e) { return null; } };
+  const emo = (n) => { const db = window.menuDB || []; const m = db.find((x) => x.name === n) || db.find((x) => n.length >= 2 && x.name.startsWith(n)); return m ? m.emoji : '🍽️'; };
 
   // ── 투표 창 ──
   function open(shop) { if (!SHOPS.includes(shop)) return; openShop = shop; ensure(); document.getElementById('vs-sheet').style.display = 'flex'; render(); load(); }
