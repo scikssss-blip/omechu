@@ -2,7 +2,8 @@
 // 필요한 비밀값(Supabase > Edge Functions > Secrets): VAPID_PUBLIC, VAPID_PRIVATE, CRON_SECRET
 // SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 자동으로 넣어 줌
 // - 점심: 오늘의 투표 질문으로 ("금요일 밤, 배달 앱 켠 당신의 선택은? 치킨 vs 피자, 눌러서 한 표")
-// - 저녁: 오늘 투표 결과로 ("점심 투표는 짜장면 62%")
+// - 저녁: 오늘 가장 뜨거운 가게 VS 현황 ("반점 VS 박빙이에요"), 3표 안 되면 오늘의 투표 결과
+// - 일요일 저녁(weekly): 이번 주 입맛 리포트
 // - 7일 넘게 안 온 사람: 위 대신 '다시 오세요' 알림을 2주에 한 번만, 21일 넘으면 그것만 보냄
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -16,11 +17,13 @@ const DAY = 864e5;
 Deno.serve(async (req) => {
   if (req.headers.get('x-cron-secret') !== Deno.env.get('CRON_SECRET')) return new Response('no', { status: 401 });
   const { slot } = await req.json().catch(() => ({ slot: '' }));
-  if (slot !== 'lunch' && slot !== 'dinner') return new Response('bad slot', { status: 400 });
+  if (slot !== 'lunch' && slot !== 'dinner' && slot !== 'weekly') return new Response('bad slot', { status: 400 });
 
   webpush.setVapidDetails('mailto:aihana.maker@gmail.com', Deno.env.get('VAPID_PUBLIC')!, Deno.env.get('VAPID_PRIVATE')!);
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const { data: subs, error } = await sb.from('push_subs').select('endpoint,p256dh,auth,last_seen,nudged_at').contains('slots', [slot]).limit(5000);
+  // 주간 리포트는 점심·저녁 중 하나라도 켠 사람 모두에게
+  const q0 = sb.from('push_subs').select('endpoint,p256dh,auth,last_seen,nudged_at');
+  const { data: subs, error } = await (slot === 'weekly' ? q0.overlaps('slots', ['lunch', 'dinner']) : q0.contains('slots', [slot])).limit(5000);
   if (error) return new Response(error.message, { status: 500 });
 
   // 한국 날짜로 오늘의 질문 (앱과 같은 계산)
@@ -30,7 +33,23 @@ Deno.serve(async (req) => {
   let normal;
   if (slot === 'lunch') {
     normal = { title: '오늘의 투표 열렸어요', body: q.includes(' vs ') ? `${q} 눌러서 한 표` : `${q} ${opts[0]} vs ${opts[1]}, 눌러서 한 표`, url: '/?from=push' };
+  } else if (slot === 'weekly') {
+    normal = { title: '이번 주 입맛 리포트가 나왔어요', body: '대세파인지 마이웨이파인지, 이번 주 최애 메뉴 묶음까지 정리했어요', url: '/?report=week' };
   } else {
+    // 저녁: 오늘 가장 뜨거운 가게 VS 현황 (3표 이상일 때), 아니면 오늘의 투표 결과
+    let vsMsg = null;
+    try {
+      const { data: vt } = await sb.rpc('vs_today');
+      const NM: Record<string, string> = { pocha: '포차', korean: '밥상', japanese: '스시야', chinese: '반점', western: '비스트로' };
+      const hot = ((vt && vt.shops) || []).slice().sort((a: any, b: any) => (b.va + b.vb) - (a.va + a.vb))[0];
+      if (hot && hot.va + hot.vb >= 3) {
+        const t = hot.va + hot.vb, pa = Math.round(hot.va / t * 100), lead = hot.va >= hot.vb ? hot.a : hot.b, lp = Math.max(pa, 100 - pa);
+        vsMsg = lp <= 55
+          ? { title: `${NM[hot.shop]} VS 박빙이에요`, body: `${hot.a} vs ${hot.b}, 지금 ${pa}:${100 - pa}. 당신의 한 표가 갈라요`, url: `/?from=push&vs=${hot.shop}` }
+          : { title: '저녁 뭐 먹지?', body: `오늘 ${NM[hot.shop]} VS는 ${lead} 쪽이 ${lp}%로 앞서요. 저녁은 ${lead} 어때요?`, url: `/?from=push&vs=${hot.shop}` };
+      }
+    } catch (e) {}
+    if (vsMsg) normal = vsMsg; else {
     const { data: votes } = await sb.from('daily_q_votes').select('opt_idx').eq('date_key', `wmjDailyQ_${y}_${m}_${d}`);
     const c = [0, 0]; (votes ?? []).forEach((v: { opt_idx: number }) => { if (v.opt_idx === 0 || v.opt_idx === 1) c[v.opt_idx]++; });
     const tot = c[0] + c[1];
@@ -38,6 +57,7 @@ Deno.serve(async (req) => {
       const w = c[0] >= c[1] ? 0 : 1, pct = Math.round(c[w] / tot * 100);
       normal = { title: '저녁 뭐 먹지?', body: `오늘 투표 1등은 ${opts[w]} (${pct}%). 저녁은 ${menus[w]} 어때요?`, url: '/?from=push' };
     } else normal = { title: '저녁 뭐 먹지?', body: `오늘은 ${pick(DINNER)} 어때요? 눌러서 3개 골라 받기`, url: '/?from=push' };
+    }
   }
   const nudge = { title: '추리가 기다리고 있어요', body: '그동안 새 메뉴랑 투표가 생겼어요. 오늘 메뉴는 추리한테 맡겨요', url: '/?from=push_back' };
 
@@ -49,6 +69,7 @@ Deno.serve(async (req) => {
     let msg = normal, isNudge = false;
     if (away > 7 * DAY) {
       if (slot === 'lunch' && lastNudge > 14 * DAY) { msg = nudge; isNudge = true; }
+      else if (slot === 'weekly') { skipped++; continue; }
       else if (away > 21 * DAY) { skipped++; continue; }   // 오래 안 온 사람에겐 매일 알림을 그만 보냄
     }
     try {

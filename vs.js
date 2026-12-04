@@ -20,11 +20,11 @@
     })();
     return loading;
   }
-  function init(client) {
-    if (sbc || !client) return; sbc = client; css(); load();
-    // 짧은 주기로 득표 새로고침 (화면이 보일 때만)
-    timer = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+  // poll=false: 홈처럼 한 번만 불러오면 되는 곳 (골목·투표 창에서는 30초마다 새로고침)
+  function init(client, opts) {
+    const poll = !(opts && opts.poll === false);
+    if (!sbc && client) { sbc = client; css(); load(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && timer) load(); }); }
+    if (poll && sbc && !timer) timer = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
   }
 
   async function vote(shop, choice) {
@@ -33,7 +33,9 @@
     busy = true; v.my = choice; if (choice === 'A') v.va++; else v.vb++; emit();   // 먼저 화면에 반영
     try {
       const { data: r } = await sbc.rpc('vs_vote', { p_shop: shop, p_choice: choice, ...o });
-      if (r && r.ok) { v.my = r.my; v.va = r.va; v.vb = r.vb; }
+      if (r && r.ok) { v.my = r.my; v.va = r.va; v.vb = r.vb;
+        // 연속 기록 (streak.js가 있을 때)
+        try { if (window.Streak) { const st = Streak.mark(); if (st.gotShield) say(`${st.n}일 연속! 쉬어가기 1개를 받았어요 🧊`); else if (st.first && st.n >= 2) say(`투표 완료 · ${st.n}일 연속 🔥`); } } catch (e) {} }
       else { v.my = null; if (choice === 'A') v.va--; else v.vb--; say(r && r.reason === 'auth' ? '앱 첫 화면을 한 번 열고 다시 와 주세요' : '투표가 바뀌었어요. 다시 열어 주세요'); load(); }
     } catch (e) { v.my = null; if (choice === 'A') v.va--; else v.vb--; say('연결이 불안정해요. 잠시 뒤 다시 해 주세요'); }
     busy = false; emit();
@@ -44,7 +46,7 @@
   const emo = (n) => { const db = window.menuDB || []; const m = db.find((x) => x.name === n) || db.find((x) => n.length >= 2 && x.name.startsWith(n)); return m ? m.emoji : '🍽️'; };
 
   // ── 투표 창 ──
-  function open(shop) { if (!SHOPS.includes(shop)) return; openShop = shop; ensure(); document.getElementById('vs-sheet').style.display = 'flex'; render(); load(); }
+  function open(shop) { if (!SHOPS.includes(shop)) return; if (!timer && sbc) init(null); openShop = shop; ensure(); document.getElementById('vs-sheet').style.display = 'flex'; render(); load(); }
   function close() { openShop = null; const el = document.getElementById('vs-sheet'); if (el) el.style.display = 'none'; }
   function ensure() {
     if (document.getElementById('vs-sheet')) return;

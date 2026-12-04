@@ -555,7 +555,7 @@
   function openDress() { document.getElementById('pc-dress').style.display = 'flex'; renderDress(); }
   function closeDress() { document.getElementById('pc-dress').style.display = 'none'; if (window.__pocha2dOnce) location.href = 'pocha3d.html?room=street'; }
   function setLook(k, v) {
-    if (k === 'kind' && !(window.FoodChars && FoodChars.isOpen(v))) { const pr = FoodChars.progress(v); showToast(`🔒 ${pr.label}에 좋아요를 ${pr.need}번 누르면 열려요 (지금 ${pr.have}번)`); return; }
+    if (k === 'kind' && !(window.FoodChars && FoodChars.isOpen(v))) { const pr = FoodChars.progress(v); showToast(`🔒 '${pr.label}' 메뉴를 먹고 사진으로 인증하면 열려요`); return; }
     me[k] = v; const { face_dir, ...save } = me; localStorage.setItem('wmjPochaLook', JSON.stringify(save)); renderDress(); track(); render();
   }
   function renderDress() {
@@ -563,11 +563,11 @@
     if (!FoodChars.isOpen(me.kind)) me.kind = 'onigiri';
     const chars = FoodChars.IDS.map(id => { const pr = FoodChars.progress(id); const on = me.kind === id;
       return `<button class="pc-char ${on ? 'on' : ''} ${pr.open ? '' : 'locked'}" onclick="Pocha.setLook('kind','${id}')" aria-label="${FoodChars.name(id)}${pr.open ? '' : ' (잠김)'}">
-        <img src="${FoodChars.url(id, me.color, 'none', 'smile', false)}" alt="">${pr.open ? '' : `<span class="lock">🔒 ${pr.have}/${pr.need}</span>`}<span class="nm">${FoodChars.name(id)}</span></button>`; }).join('');
+        <img src="${FoodChars.url(id, me.color, 'none', 'smile', false)}" alt="">${pr.open ? (pr.level >= 2 ? `<span class="lock" style="background:#ffb02e;color:#1a1400">${'★'.repeat(pr.level - 1)} ${FoodChars.LV_NAME[pr.level]}</span>` : '') : `<span class="lock">🔒 ${pr.label}</span>`}<span class="nm">${FoodChars.name(id)}</span></button>`; }).join('');
     const openN = FoodChars.IDS.filter(FoodChars.isOpen).length;
     el.innerHTML = `
       <div class="pc-preview">${avatarSVG(me, 112)}</div>
-      <div style="font-size:12px;color:var(--muted)">음식 친구 <b style="color:var(--text)">${openN}</b>/${FoodChars.IDS.length} · 메뉴에 좋아요를 누르면 새 친구가 열려요</div>
+      <div style="font-size:12px;color:var(--muted)">음식 친구 <b style="color:var(--text)">${openN}</b>/${FoodChars.IDS.length} · 먹은 메뉴를 사진으로 인증하면 새 친구가 열리고 자라요</div>
       <div class="pc-chars">${chars}</div>
       <div style="font-size:12px;color:var(--muted)">신발 색</div>
       <div class="pc-opts">${COLORS.map(c => `<button class="pc-swatch ${me.color === c ? 'on' : ''}" style="background:${c}" aria-label="신발 색" onclick="Pocha.setLook('color','${c}')"></button>`).join('')}</div>

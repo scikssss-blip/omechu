@@ -101,6 +101,7 @@
 <script src="tap-sound.js"></script>
 <script src="menu-lite.js"></script>
 <script src="pocha-chars.js"></script>
+<script src="streak.js"></script>
 <script src="vs.js"></script>
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
@@ -921,14 +922,14 @@ function ui(logOnly) {
   panelMode = mode; const P = $('panel');
   const emo = (xs, st = '') => `<div class="emo" ${st}>${xs.map(e => `<button data-e="${e}" aria-label="감정 표현 ${e}">${e}</button>`).join('')}</div>`;
   if (mode === 'walk') P.innerHTML = `<div class="where">테이블을 누르면 바로 앉아요 <small>· 대화는 앉아야 할 수 있어요</small></div><div class="row"><button class="btn hot" id="q1">🪑 바로 앉기</button><button class="btn" id="qo">🚪 나가기</button><button class="btn" id="q2">${RID === 'pocha' ? '🍶' : '🍚'} ${TH.solo} 가기</button></div>${emo(EMOTES)}`;
-  else if (mode === 'solo') P.innerHTML = `<div class="log" id="log">${logHTML}</div><div class="where">${RID === 'pocha' ? '🍶' : '🍚'} ${TH.solo} <small>· 대화 없이 빗소리와 가게 소리만 들려요</small></div><div class="row"><button class="btn" id="up">🚪 일어나기</button></div>`;
+  else if (mode === 'solo') P.innerHTML = `<div class="log" id="log">${logHTML}</div><div class="where">${RID === 'pocha' ? '🍶' : '🍚'} ${TH.solo} <small>· 대화 없이 듣고 싶은 소리만 골라 틀어요</small></div><div class="row" id="asmr"></div><div class="row" style="margin-top:8px"><button class="btn" id="up">🚪 일어나기</button></div>`;
   else P.innerHTML = `<div id="game"></div><div class="log" id="log">${logHTML}</div><div class="where"><span id="where2">${whereText()}</span></div><div class="row"><input class="in" id="msg" maxlength="60" placeholder="우리 테이블에만 보여요" autocomplete="off" enterkeyhint="send"><button class="btn hot" id="go">전송</button></div><div class="row" style="margin-top:8px"><button class="btn${lateNight() ? ' hot' : ''}" id="gv">${lateNight() ? '🌙 야식 투표' : '🗳️ 메뉴 투표'}</button><button class="btn" id="gw">🏆 음식 월드컵</button><button class="btn" id="up">🚪 일어나기</button></div>${emo(EMOTES.concat('🍻'))}`;
   if (AI_READY && owners.length && (mode === 'walk' || mode === 'solo')) P.insertAdjacentHTML('beforeend', `<div class="row" style="margin-top:8px"><button class="btn" id="qa">💬 ${esc(ownerName())}께 메뉴 물어보기</button></div>`);
   if (window.VS && mode !== 'solo') { const v = VS.byShop(RID); P.insertAdjacentHTML('afterbegin', `<div class="row" style="margin-bottom:8px"><button class="btn" id="vsb">🔥 오늘의 VS${v ? ` · ${esc(v.a)} vs ${esc(v.b)}${v.my ? ' ✓' : ''}` : ''}</button></div>`); }
   const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
   on('vsb', () => VS.open(RID));
   on('qa', () => { askOpen = true; panelMode = ''; ui(); });
-  on('qo', goOut); on('q1', () => quick(false)); on('q2', () => quick(true)); on('up', stand); on('go', say); on('gv', () => startGame('vote')); on('gw', () => startGame('wc')); renderGame();
+  on('qo', goOut); on('q1', () => quick(false)); on('q2', () => quick(true)); on('up', stand); asmrRow(); on('go', say); on('gv', () => startGame('vote')); on('gw', () => startGame('wc')); renderGame();
   if ($('log')) $('log').onclick = (e) => { const sd = e.target && e.target.dataset && e.target.dataset.mute; if (!sd) return; if (muted.has(sd)) { muted.delete(sd); toast('다시 보이게 했어요'); } else { muted.add(sd); toast('이 손님의 말을 가렸어요 (이름을 다시 누르면 풀려요)'); } };
   if ($('msg')) $('msg').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) say(); };
   P.querySelectorAll('[data-e]').forEach(b => b.onclick = () => emote(b.dataset.e));
@@ -969,8 +970,8 @@ async function askOwner() {
 const FACE_NAMES = { smile: '방긋', happy: '신남', sleepy: '졸림', wow: '놀람' }, ACC_NAMES = { none: '없음', towel: '수건 머리띠', beanie: '털모자', glasses: '안경', ribbon: '리본', chef: '요리사 모자' };
 function saveLook() { try { const old = JSON.parse(localStorage.getItem('wmjPochaLook') || '{}') || {}; localStorage.setItem('wmjPochaLook', JSON.stringify({ ...old, kind: myLook.kind, face: myLook.face, acc: myLook.acc, fx: myLook.fx })); } catch (e) {} }
 function setLook(k, v) {
-  if (k === 'kind' && !FoodChars.isOpen(v)) { const pr = FoodChars.progress(v); toast(`🔒 ${pr.label}에 좋아요 ${pr.need}번이면 열려요 (지금 ${pr.have}번)`); return; }
-  if (k === 'fx' && !fxProgress(v).open) { const pr = fxProgress(v); toast(`🔒 ${pr.label}에 좋아요 ${pr.need}번이면 열려요 (지금 ${pr.have}번)`); return; }
+  if (k === 'kind' && !FoodChars.isOpen(v)) { const pr = FoodChars.progress(v); toast(`🔒 '${pr.label}' 메뉴를 먹고 사진으로 인증하면 열려요`); return; }
+  if (k === 'fx' && !fxProgress(v).open) { const pr = fxProgress(v); toast(`🔒 '${pr.label}' 메뉴를 먹고 사진으로 인증하면 열려요`); return; }
   myLook[k] = v; saveLook(); restyle(me, { ...myLook }); track(); renderSheet();
 }
 function renderSheet() {
@@ -978,8 +979,8 @@ function renderSheet() {
   const box = $('sheetbox'), keep = box.scrollTop, f = FX[myLook.fx] || FX.none;
   const pv = `<div class="pv"><div class="stage"><img src="${FoodChars.url(myLook.kind, '#ffd36b', myLook.acc, myLook.face, false)}" alt="내 캐릭터">${f.e ? `<span class="f">${f.e}</span><span class="f">${f.e}</span><span class="f">${f.e}</span>` : ''}</div>
     <div><div class="nm">${esc(myNick)}</div><div class="sub">${esc(FoodChars.name(myLook.kind))} · ${FACE_NAMES[myLook.face]}${myLook.acc !== 'none' ? ' · ' + ACC_NAMES[myLook.acc] : ''}${f.e ? '<br>' + f.e + ' ' + f.name : ''}</div><div class="sub">바꾸면 가게 손님들에게도 바로 보여요</div></div></div>`;
-  box.innerHTML = pv + `<h3>캐릭터 <small style="font-weight:400">· 좋아요한 메뉴 취향에 따라 열려요</small></h3><div class="grid">${FoodChars.IDS.map(k => { const pr = FoodChars.progress(k); return `<button data-k="kind" data-v="${k}" class="${myLook.kind === k ? 'on' : ''} ${pr.open ? '' : 'lock'}"><img src="${img(k)}" alt="">${esc(FoodChars.name(k))}${pr.open ? '' : `<span class="lk">🔒 ${pr.have}/${pr.need}</span>`}</button>`; }).join('')}</div>
-    <h3>취향 효과 <small style="font-weight:400">· 머리 위로 떠올라요</small></h3><div class="grid">${Object.keys(FX).map(k => { const pr = fxProgress(k), f = FX[k]; return `<button data-k="fx" data-v="${k}" class="${myLook.fx === k ? 'on' : ''} ${pr.open ? '' : 'lock'}"><span class="fxe" style="${pr.open ? '' : 'filter:grayscale(1);opacity:.5'}">${f.e || '∅'}</span>${f.name}${pr.open ? '' : `<span class="lk">🔒 ${pr.have}/${pr.need}</span>`}</button>`; }).join('')}</div>
+  box.innerHTML = pv + `<h3>캐릭터 <small style="font-weight:400">· 먹은 메뉴를 사진으로 인증하면 열리고 자라요</small></h3><div class="grid">${FoodChars.IDS.map(k => { const pr = FoodChars.progress(k); return `<button data-k="kind" data-v="${k}" class="${myLook.kind === k ? 'on' : ''} ${pr.open ? '' : 'lock'}"><img src="${img(k)}" alt="">${esc(FoodChars.name(k))}${pr.open ? (pr.level >= 2 ? `<span class="lk" style="background:#ffb02e;color:#1a1400">${'★'.repeat(pr.level - 1)}</span>` : '') : `<span class="lk">🔒 ${esc(pr.label)}</span>`}</button>`; }).join('')}</div>
+    <h3>취향 효과 <small style="font-weight:400">· 머리 위로 떠올라요</small></h3><div class="grid">${Object.keys(FX).map(k => { const pr = fxProgress(k), f = FX[k]; return `<button data-k="fx" data-v="${k}" class="${myLook.fx === k ? 'on' : ''} ${pr.open ? '' : 'lock'}"><span class="fxe" style="${pr.open ? '' : 'filter:grayscale(1);opacity:.5'}">${f.e || '∅'}</span>${f.name}${pr.open ? (pr.level >= 2 ? `<span class="lk" style="background:#ffb02e;color:#1a1400">${'★'.repeat(pr.level - 1)}</span>` : '') : `<span class="lk">🔒 ${esc(pr.label)}</span>`}</button>`; }).join('')}</div>
     <h3>표정</h3><div class="opts">${FACE_KEYS.map(k => `<button data-k="face" data-v="${k}" class="${myLook.face === k ? 'on' : ''}">${FACE_NAMES[k]}</button>`).join('')}</div>
     <h3>장식</h3><div class="opts">${ACC_KEYS.map(k => `<button data-k="acc" data-v="${k}" class="${myLook.acc === k ? 'on' : ''}">${ACC_NAMES[k]}</button>`).join('')}</div>
     <div class="row" style="margin-top:16px"><button class="btn hot" id="sx" style="flex:1">완료</button></div>`;
@@ -1035,12 +1036,28 @@ function soundOn() {
   const filt = (type, f, q) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
   const gain = (v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
   // 비: 천막 위로 떨어지는 소리
-  const rainBus = filt('lowpass', TH.indoor ? 1300 : 4200, 0.3); rainBus.connect(gain(0.7)).connect(out);
+  // 층마다 켜고 끌 수 있음 (혼밥·혼술존 ASMR): 빗소리 / 지글지글 / 가게 소리
+  const L = asmrPref(), layer = { rain: gain(L.rain ? 1 : 0), sizzle: gain(L.sizzle ? 1 : 0), crowd: gain(L.crowd ? 1 : 0) };
+  Object.values(layer).forEach(g => g.connect(out));
+  const rainBus = filt('lowpass', TH.indoor ? 1300 : 4200, 0.3); rainBus.connect(gain(0.7)).connect(layer.rain);
+  // 지글지글: 철판 위 기름 소리(가늘게 끓는 소리 + 탁탁 튀는 소리)
+  const fry = gain(0.035); loop(white).connect(filt('highpass', 3800, 0.6)).connect(filt('lowpass', 9000, 0.4)).connect(fry).connect(layer.sizzle);
+  const flfo = ctx.createOscillator(), flg = gain(0.012); flfo.frequency.value = 0.35; flfo.connect(flg).connect(fry.gain); flfo.start();
+  // 가게 소리: 멀리서 웅성웅성 + 가끔 그릇 소리
+  const mur = gain(0.16); loop(brown).connect(filt('bandpass', 420, 0.9)).connect(mur).connect(layer.crowd);
+  loop(white).connect(filt('bandpass', 1100, 1.4)).connect(gain(0.012)).connect(layer.crowd);
+  const mlfo = ctx.createOscillator(), mlg = gain(0.06); mlfo.frequency.value = 0.13; mlfo.connect(mlg).connect(mur.gain); mlfo.start();
   loop(white).connect(filt('highpass', 2200, 0.5)).connect(gain(0.042)).connect(rainBus);
   const body = gain(0.10); loop(white).connect(filt('bandpass', 620, 0.5)).connect(body).connect(rainBus);
   loop(brown).connect(filt('lowpass', 160, 0.7)).connect(gain(0.2)).connect(rainBus);
   const lfo = ctx.createOscillator(), lg = gain(0.025); lfo.frequency.value = 0.06; lfo.connect(lg).connect(body.gain); lfo.start();
-  au = { ctx, out, rainBus, white };
+  au = { ctx, out, rainBus, white, layer };
+  const pop = () => { if (!au) return; const t = ctx.currentTime, s2 = ctx.createBufferSource(); s2.buffer = white; const f = filt('bandpass', 2500 + Math.random() * 4500, 3 + Math.random() * 5), g = gain(0.0001);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05 * (0.3 + Math.random()), t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.02 + Math.random() * 0.04);
+    s2.connect(f).connect(g).connect(layer.sizzle); s2.start(t, Math.random() * 3, 0.08); au.popT = setTimeout(pop, 40 + Math.random() * (Math.random() < 0.2 ? 600 : 180)); };
+  pop();
+  const dish = () => { if (!au) return; if (asmrPref().crowd) clinkTo(layer.crowd, 0.25 + Math.random() * 0.35); au.dishT = setTimeout(dish, 2500 + Math.random() * 7000); };
+  au.dishT = setTimeout(dish, 1500);
   // 천막에 떨어지는 빗방울
   const drop = () => { if (!au) return; const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = white; const f = filt('bandpass', 900 + Math.random() * 2600, 5 + Math.random() * 6), g = gain(0.0001);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((TH.indoor ? 0.025 : 0.055) * (0.4 + Math.random()), t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05 + Math.random() * 0.09);
@@ -1049,16 +1066,31 @@ function soundOn() {
   try { localStorage.setItem('wmj3dSound', '1'); } catch (e) {}
   if (ctx.state === 'suspended') { const go = () => { ctx.resume(); removeEventListener('pointerdown', go, true); }; addEventListener('pointerdown', go, true); toast('화면을 한 번 누르면 빗소리가 이어져요'); }
 }
-function soundOff() { if (!au) return; try { localStorage.setItem('wmj3dSound', '0'); } catch (e) {} clearInterval(au.timer); clearTimeout(au.dropT); const c = au.ctx; au.out.gain.setTargetAtTime(0, c.currentTime, 0.2); au = null; setTimeout(() => c.close().catch(() => {}), 800); }
+function soundOff() { if (!au) return; try { localStorage.setItem('wmj3dSound', '0'); } catch (e) {} clearInterval(au.timer); clearTimeout(au.dropT); clearTimeout(au.popT); clearTimeout(au.dishT); const c = au.ctx; au.out.gain.setTargetAtTime(0, c.currentTime, 0.2); au = null; setTimeout(() => c.close().catch(() => {}), 800); }
 // 사람 수 → 왁자지껄 크기. 혼자여도 옆 가게에서 넘어오는 정도는 깔림. 혼술존에서는 조금 멀게 들림.
 function crowdTune() {      // 빗소리 결: 골목은 또렷하게, 가게 안은 창밖처럼, 창가 자리는 조금 더 가깝게
   if (!au) return; const t = au.ctx.currentTime, inSolo = me.t !== null && tables[me.t].solo;
   au.rainBus.frequency.setTargetAtTime(STREET ? 9000 : TH.indoor ? (inSolo ? 2800 : 1300) : (inSolo ? 6500 : 4200), t, 0.8);
 }
 
+// ASMR 설정 (이 기기에만 저장). 기본은 빗소리만
+function asmrPref() { try { return Object.assign({ rain: 1, sizzle: 0, crowd: 0 }, JSON.parse(localStorage.getItem('wmjAsmr') || '{}')); } catch (e) { return { rain: 1, sizzle: 0, crowd: 0 }; } }
+function asmrToggle(k) {
+  const p = asmrPref(); p[k] = p[k] ? 0 : 1; try { localStorage.setItem('wmjAsmr', JSON.stringify(p)); } catch (e) {}
+  if (!au) { try { soundOn(); sndBtn(); } catch (e) { toast('이 기기에서는 소리를 낼 수 없어요'); } }
+  else au.layer[k].gain.setTargetAtTime(p[k] ? 1 : 0, au.ctx.currentTime, 0.4);
+  if (!Object.values(p).some(Boolean) && au) { soundOff(); sndBtn(); }
+  asmrRow();
+}
+function asmrRow() {
+  const el = $('asmr'); if (!el) return; const p = asmrPref(), on = !!au;
+  el.innerHTML = [['rain', '🌧️ 빗소리'], ['sizzle', '🍳 지글지글'], ['crowd', '🗣️ 가게 소리']].map(([k, n]) => `<button class="btn ${on && p[k] ? 'on' : ''}" data-asmr="${k}">${n}</button>`).join('');
+  el.querySelectorAll('[data-asmr]').forEach(b => b.onclick = () => asmrToggle(b.dataset.asmr));
+}
+function clinkTo(dest, v) { if (!au) return; const c = au.ctx, t = c.currentTime; for (const f of [2100 + Math.random() * 500, 3300 + Math.random() * 700]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05 * v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o.connect(g).connect(dest); o.start(t); o.stop(t + 0.5); } }
 function clink(v = 1) { if (!au) return; const c = au.ctx, t = c.currentTime; for (const f of [2100 + Math.random() * 500, 3300 + Math.random() * 700]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06 * v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g).connect(au.out); o.start(t); o.stop(t + 0.55); } }
 function sndBtn() { $('snd').textContent = au ? '🔊' : '🔈'; $('snd').setAttribute('aria-label', au ? '빗소리 끄기' : '빗소리 켜기'); $('snd').classList.toggle('on', !!au); }
-function toggleSound() { try { if (au) soundOff(); else soundOn(); } catch (e) { toast('이 기기에서는 소리를 낼 수 없어요'); } sndBtn(); if ($('sheet').style.display === 'flex' && sheetMode === 'set') renderSettings(); }
+function toggleSound() { try { if (au) soundOff(); else soundOn(); } catch (e) { toast('이 기기에서는 소리를 낼 수 없어요'); } sndBtn(); asmrRow(); if ($('sheet').style.display === 'flex' && sheetMode === 'set') renderSettings(); }
 $('snd').onclick = toggleSound;
 // 전에 소리를 켜 두었으면 가게를 옮겨도 이어서 켬
 try { if (localStorage.getItem('wmj3dSound') === '1') { soundOn(); sndBtn(); } } catch (e) {}

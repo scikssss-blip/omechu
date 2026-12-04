@@ -1,7 +1,7 @@
 // ═════════════════════════════════════════════
 // 오메추리 음식 친구들 (크레파스 그림체, 오리지널 캐릭터 16종)
 // - 그림은 SVG로 만들고, 한 번 만든 모양은 이미지로 저장해 다시 씀(가볍게)
-// - 좋아요한 메뉴의 분류 수에 따라 캐릭터가 하나씩 열림
+// - 먹은 음식 인증(사진 글)으로 음식 묶음별 캐릭터가 열리고 자람 (16종 고정, 레벨 3단계)
 // ═════════════════════════════════════════════
 (function () {
   const P = d => `<path d="${d}" {A}/>`;
@@ -69,22 +69,71 @@
     if (!cache.has(k)) cache.set(k, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgOf(kind, shoe, acc, face, halo)));
     return cache.get(k);
   }
-  // 여는 조건: 좋아요한 메뉴 중 해당 분류 개수
-  function likedTagCounts() {
-    const liked = (typeof getLikedMenus === 'function' ? getLikedMenus() : []).map(m => m.name);
+  // ── 여는 조건: 먹은 음식 인증 (사진 + 메뉴 태그를 단 '오늘 먹은 거' 글) ──
+  // 메뉴마다 캐릭터를 만들면 너무 많아져서, 캐릭터 16종이 음식 묶음 하나씩을 맡음.
+  // 같은 묶음을 더 인증하면 캐릭터가 자람: 1번 열림 → 5번 단골(반짝 테두리) → 15번 장인(왕관)
+  // 처음부터 열려 있는 셋: 주먹밥·만두·계란프라이
+  const GROUP = {   // id: [묶음 이름, 이름 규칙, 태그 규칙]
+    salmon:   ['초밥·회', /초밥|사시미|회$|^회|물회|연어|참치|육회|회덮밥/, null],
+    takoyaki: ['일식', /라멘|우동|소바|돈카츠|돈까스|규동|가츠동|오코노미|타코야키|텐동|텐푸라|가라아게|야키|카레/, '🍣 일식'],
+    mandu:    ['중식·만두', /만두|짜장|짬뽕|탕수육|마라|깐풍|유린기|양장피|팔보채|꿔바로우|훠궈|마파/, '🥢 중식'],
+    pizza:    ['양식', /피자|파스타|스파게티|까르보|알리오|봉골레|리조또|그라탕|그라탱|스테이크|라자냐|뇨끼|감바스/, '🍝 양식'],
+    burger:   ['버거·샌드위치', /버거|샌드위치|토스트|핫도그|감자튀김|나쵸|타코|부리또|케밥/, null],
+    chicken:  ['치킨', /치킨|닭강정|닭꼬치|윙|순살|닭튀김|파닭/, null],
+    tteok:    ['분식', /떡볶이|라볶이|순대(?!국)|튀김|쫄면|어묵|오뎅/, null],
+    kimbap:   ['김밥·도시락', /김밥|유부초밥|도시락|주먹밥|비빔밥|쌈밥/, null],
+    cupramen: ['면 요리', /라면|국수|냉면|칼국수|수제비|쌀국수|막국수|비빔면|짜파/, '🍜 면'],
+    eomuk:    ['국물·찌개', /국밥|찌개|탕$|해장국|곰탕|설렁탕|육개장|전골|국$/, '🍲 국물/찌개'],
+    hotteok:  ['전·부침', /전$|부침|파전|빈대떡|호떡|녹두/, null],
+    bungeo:   ['빵·간식', /빵|붕어|와플|베이글|크로와상|도넛|스콘|떡$|인절미|고구마|군밤/, null],
+    pudding:  ['디저트', /푸딩|케이크|티라미수|마카롱|쿠키|타르트|크레페|팬케이크|디저트/, '🍯 달달한맛'],
+    icecream: ['시원한 것', /아이스|빙수|젤라또|스무디|셰이크|냉모밀|콩국수/, null],
+    egg:      ['브런치·계란', /계란|달걀|오믈렛|에그|브런치|샐러드|그래놀라|요거트/, null],
+    onigiri:  ['한식 한 상', /./, null],   // 어디에도 안 맞으면 여기 (고기·백반·볶음 등)
+  };
+  const ORDER = Object.keys(GROUP);
+  const STARTERS = ['onigiri', 'mandu', 'egg'];
+  const LEVELS = [1, 5, 15];
+  function groupOf(name) {
+    const n = String(name || '').replace(/^✏️ /, '');
     const db = typeof menuDB !== 'undefined' ? menuDB : [];
-    const cnt = {};
-    liked.forEach(n => { const m = db.find(x => x.name === n); if (m) m.tags.forEach(t => { cnt[t] = (cnt[t] || 0) + 1; }); });
-    return cnt;
+    const tags = (db.find(x => x.name === n) || {}).tags || [];
+    for (const id of ORDER) { const [, re] = GROUP[id]; if (id !== 'onigiri' && re.test(n)) return id; }
+    for (const id of ORDER) { const tg = GROUP[id][2]; if (tg && tags.includes(tg)) return id; }
+    return 'onigiri';
   }
-  // 대부분은 처음부터 열림. 아래 4개만 좋아요 2번으로 열림 (모으는 재미용)
-  const LOCKED = { pudding: 2, icecream: 2, burger: 2, takoyaki: 2 };
+  const readCerts = () => { try { return JSON.parse(localStorage.getItem('wmjCerts') || '[]'); } catch (e) { return []; } };
+  function certCounts() { const c = {}; readCerts().forEach(x => { c[x.g] = (c[x.g] || 0) + 1; }); return c; }
+  // 인증 하나 기록: 같은 날 같은 메뉴는 한 번, 하루 3번까지만 셈. 돌려주는 값: { g, n, level, up, opened } 또는 null
+  function recordCert(name) {
+    const n = String(name || '').replace(/^✏️ /, '').trim(); if (!n) return null;
+    const d = new Date(), k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    const list = readCerts();
+    if (list.some(x => x.d === k && x.name === n) || list.filter(x => x.d === k).length >= 3) return null;
+    const g = groupOf(n), before = levelOf(g), wasOpen = progress(g).open;
+    list.push({ name: n, g, d: k, ts: Date.now() });
+    try { localStorage.setItem('wmjCerts', JSON.stringify(list.slice(-1000))); } catch (e) {}
+    const after = levelOf(g);
+    return { g, n: certCounts()[g] || 0, level: after, up: after > before, opened: !wasOpen && progress(g).open };
+  }
+  function levelOf(id) { const have = certCounts()[id] || 0; return LEVELS.filter(x => have >= x).length; }
+  // 인증 방식으로 바뀌기 전부터 쓰던 캐릭터는 계속 열어 둠 (처음 한 번 기록)
+  function keptList() {
+    try { let k = JSON.parse(localStorage.getItem('wmjCharKept') || 'null');
+      if (!Array.isArray(k)) { const m = mine(); k = m && m.kind ? [m.kind] : []; localStorage.setItem('wmjCharKept', JSON.stringify(k)); }
+      return k; } catch (e) { return []; }
+  }
+  function mine() { try { return JSON.parse(localStorage.getItem('wmjPochaLook') || 'null'); } catch (e) { return null; } }
   function progress(id) {
-    const c = BY[id]; if (!c || !c[8] || !LOCKED[id]) return { open: true };
-    const [tags, , label] = c[8], need = LOCKED[id], cnt = likedTagCounts();
-    const have = Math.max(...tags.map(t => cnt[t] || 0));
-    return { open: have >= need, have, need, label };
+    const have = certCounts()[id] || 0, lv = LEVELS.filter(x => have >= x).length;
+    const starter = STARTERS.includes(id);
+    // 예전부터 쓰던 캐릭터는 그대로 열어 둠
+    const kept = keptList().includes(id);
+    const open = starter || kept || lv >= 1;
+    const nextNeed = LEVELS.find(x => have < x) || null;
+    return { open, have, need: open ? (nextNeed || LEVELS[2]) : 1, level: Math.max(lv, open ? 1 : 0), label: GROUP[id] ? GROUP[id][0] : '', next: nextNeed, starter };
   }
   const isOpen = (id) => progress(id).open;
-  window.FoodChars = { IDS, BY, url, svgOf, progress, isOpen, name: (id) => (BY[id] || BY.onigiri)[1] };
+  const LV_NAME = ['', '친구', '단골', '장인'];
+  window.FoodChars = { IDS, BY, url, svgOf, progress, isOpen, groupOf, recordCert, certCounts, levelOf, GROUP, LEVELS, LV_NAME, name: (id) => (BY[id] || BY.onigiri)[1], groupName: (id) => (GROUP[id] || GROUP.onigiri)[0] };
 })();
