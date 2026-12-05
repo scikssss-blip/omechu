@@ -6921,7 +6921,7 @@ function rptHTML(r) {
     <div class="rpt-nums"><div><b>${r.decided}</b>메뉴 정한 날</div><div><b>${r.votes}</b>투표</div><div><b>${r.certs}</b>인증</div><div><b>${r.streak}</b>연속</div></div>
     <div class="rpt-type"><span>투표 성향</span><b>${tt.t}</b><small>${tt.s}</small></div>
     ${r.minority ? `<div class="rpt-min"><span>소수 의견 하이라이트</span>"${escHtml(r.minority.q)}"에서 <b>${r.minority.pct}%</b>만 고른 <b>${escHtml(r.minority.pick)}</b></div>` : ''}
-    ${bar('국물파', r.soup, r.soup >= 50 ? '고른 음식 절반 넘게 국물이 있었어요' : '')}${bar('매운맛', r.spicy)}${bar(r.meat >= r.sea ? '고기파' : '해산물파', Math.max(r.meat, r.sea), `고기 ${r.meat}% · 해산물 ${r.sea}%`)}
+    ${bar('국물파', r.soup, r.soup > 50 ? '고른 음식 절반 넘게 국물이 있었어요' : '')}${bar('매운맛', r.spicy)}${bar(r.meat >= r.sea ? '고기파' : '해산물파', Math.max(r.meat, r.sea), `고기 ${r.meat}% · 해산물 ${r.sea}%`)}
     ${g}
     <div class="rpt-next">${top.v ? `이번 주는 <b>${top.n}</b> 쪽이 많았어요. ` : ''}다음 주엔 <b>${low.n}</b> 한 번 어때요? <button onclick="closeWeekReport();VS&&VS.open('${low.shop}')">${low.n} VS 보러 가기</button></div>`;
 }
@@ -9047,7 +9047,7 @@ function submitComment() {
     id: 'c' + Date.now(),
     nick: getMyNick(), mine: true,
     avatar: COMMENT_AVATARS[Math.floor(Math.random() * COMMENT_AVATARS.length)],
-    text,
+    text: escHtml(text),
     date: Date.now(),
   };
 
@@ -10424,6 +10424,7 @@ function escHtml(v) {
   return v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/`/g,'&#96;');
 }
 function unescHtml(v) {
+  if (Array.isArray(v)) return v.map(unescHtml);
   if (typeof v !== 'string') return v;
   const t = document.createElement('textarea'); t.innerHTML = v; return t.value;
 }
@@ -10702,11 +10703,11 @@ async function savePostToSupabase(post) {
       type: post.type,
       nick: post.nick,
       avatar: post.avatar,
-      text: post.text,
-      menu_tag: post.menuTag || null,
+      text: unescHtml(post.text),
+      menu_tag: unescHtml(post.menuTag) || null,
       imgs: post.imgs || [],
       star: post.star || 0,
-      vote_options: post.voteOptions || null,
+      vote_options: post.voteOptions ? unescHtml(post.voteOptions) : null,
       vote_imgs: post.voteImgs || null,
       vote_deadline: post.voteDeadline || null,
       is_anonymous: post.isAnonymous || false,
@@ -10765,7 +10766,7 @@ async function fetchCommentsFromSupabase(postId) {
 async function saveCommentToSupabase(postId, comment) {
   try {
     const ok = await ownerRpc('add_comment', {
-      p_id: comment.id, p_post_id: postId, p_nick: comment.nick, p_avatar: comment.avatar, p_text: comment.text,
+      p_id: comment.id, p_post_id: postId, p_nick: comment.nick, p_avatar: comment.avatar, p_text: unescHtml(comment.text),
     });
     if (!ok) console.warn('댓글 저장 거부됨');
   } catch(e) { console.warn('댓글 저장 실패:', e?.message || String(e)); }
@@ -11093,7 +11094,7 @@ const MENUTAG_LABEL_BY_TYPE = {
 
 // 글이 적을 때 맨 위에 보여 주는 '이렇게 시작해 보세요'
 function commStarter() {
-  return `<div class="comm-starter"><button onclick="openCommWriteAs('pick')">${ic('ballot')}<b>뭐 먹을지 투표 올리기</b><small>선택지 2~4개, 1시간 동안</small></button>
+  return `<div class="comm-starter"><button onclick="openCommWriteAs('pick')">${ic('ballot')}<b>뭐 먹을지 투표 올리기</b><small>선택지 2~4개, 3시간 동안</small></button>
     <button onclick="openCommWriteAs('menu')">${ic('tray')}<b>오늘 먹은 거 인증</b><small>사진 한 장이면 돼요</small></button></div>`;
 }
 function openCommWriteAs(type) { openCommWrite(); const b = document.querySelector(`.comm-type-btn[data-type="${type}"]`); if (b) selectCommType(b); }
@@ -11294,8 +11295,8 @@ function submitCommPost(editId) {
   if (editId) {
     const post = commPosts.find(p => p.id === editId);
     if (post) {
-      post.text = text;
-      post.menuTag = menuTag;
+      post.text = escHtml(text);
+      post.menuTag = escHtml(menuTag);
       post.edited = true;
       saveCommLocal();
       // Supabase 수정
@@ -11314,8 +11315,8 @@ function submitCommPost(editId) {
     avatar: AVATARS[Math.floor(Math.random()*AVATARS.length)],
     nick: getMyNick(),
     user_key: MY_USER_KEY,
-    text,
-    menuTag,
+    text: escHtml(text),
+    menuTag: escHtml(menuTag),
     imgs: pendingImgs.length > 0 ? [...pendingImgs] : [],
     star: selectedStar || 0,
     date: Date.now(),
@@ -11337,7 +11338,7 @@ function submitCommPost(editId) {
       }
     });
     if (options.length >= 2) {
-      post.voteOptions = options;
+      post.voteOptions = escHtml(options);
       post.voteCounts = options.map(() => 0);
       if (voteImgs.some(v => v)) post.voteImgs = voteImgs;
     }

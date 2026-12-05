@@ -95,7 +95,7 @@
   const STARTERS = ['onigiri', 'mandu', 'egg'];
   const LEVELS = [1, 5, 15];
   function groupOf(name) {
-    const n = String(name || '').replace(/^✏️ /, '');
+    const n = String(name || '').replace(/^✏️ /, '').replace(/^[^\p{L}\p{N}]+\s*/u, '');
     const db = typeof menuDB !== 'undefined' ? menuDB : [];
     const tags = (db.find(x => x.name === n) || {}).tags || [];
     for (const id of ORDER) { const [, re] = GROUP[id]; if (id !== 'onigiri' && re.test(n)) return id; }
@@ -106,7 +106,7 @@
   function certCounts() { const c = {}; readCerts().forEach(x => { c[x.g] = (c[x.g] || 0) + 1; }); return c; }
   // 인증 하나 기록: 같은 날 같은 메뉴는 한 번, 하루 3번까지만 셈. 돌려주는 값: { g, n, level, up, opened } 또는 null
   function recordCert(name) {
-    const n = String(name || '').replace(/^✏️ /, '').trim(); if (!n) return null;
+    const n = String(name || '').replace(/^✏️ /, '').replace(/^[^\p{L}\p{N}]+\s*/u, '').trim(); if (!n) return null;
     const d = new Date(), k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
     const list = readCerts();
     if (list.some(x => x.d === k && x.name === n) || list.filter(x => x.d === k).length >= 3) return null;
