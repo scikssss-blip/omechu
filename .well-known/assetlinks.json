@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.omechuri.app",
+        "sha256_cert_fingerprints": ["17:94:64:69:71:D1:4E:D5:43:9E:B1:70:F3:99:22:1B:57:47:51:CB:48:85:6C:90:98:22:63:75:E6:84:F2:69"]
+      }
+    }]
