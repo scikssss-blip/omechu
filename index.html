@@ -518,7 +518,10 @@
   .ob-dot { width:6px; height:6px; border-radius:50%; background:var(--border); transition:all 0.3s; }
   .ob-dot.active { width:20px; border-radius:4px; background:var(--orange); }
 
-  .comm-card {
+  .comm-card.official{border-color:rgba(255,140,66,.45)}
+.comm-pin{font-size:11px;color:var(--orange);font-weight:700;margin:-2px 0 8px}
+.comm-off-badge{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:6px;background:var(--orange);color:#fff;font-size:10px;font-weight:700;vertical-align:1px}
+.comm-card {
     background:var(--card); border:1px solid var(--border); border-radius:20px;
     padding:18px; margin-bottom:12px; animation:fadeIn 0.3s ease;
     box-shadow:0 2px 12px rgba(0,0,0,0.08); transition:box-shadow 0.2s;
@@ -9977,7 +9980,7 @@ function openCommPostModal(postId) {
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
       <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--orange),#cc1a2e);display:flex;align-items:center;justify-content:center;font-size:18px">${p.avatar}</div>
       <div style="flex:1">
-        <div style="font-size:13px;font-weight:700;color:var(--text)">${p.nick}</div>
+        <div style="font-size:13px;font-weight:700;color:var(--text)">${p.nick}${p.isOfficial ? '<span class="comm-off-badge">운영자</span>' : ''}</div>
         <div style="font-size:11px;color:var(--muted)">${TYPE_LABEL[p.type]||''} · ${fmtCommDate(p.date)}</div>
       </div>
     </div>
@@ -10658,6 +10661,7 @@ async function fetchPostsFromSupabase() {
       voteImgs: escHtml(p.vote_imgs || null), voteDeadline: p.vote_deadline || null,
       voteClosed: p.vote_deadline ? Date.now() > p.vote_deadline : false,
       isAnonymous: p.is_anonymous || false, user_key: p.user_key || null,
+      isOfficial: !!p.is_official, pinned: !!p.pinned,
       date: new Date(p.created_at).getTime(),
     }));
 
@@ -10797,6 +10801,7 @@ const TYPE_INFO = {
   diet: { label:'💪 오늘 식단',   cls:'comm-type-diet' },
   cook: { label:'👨‍🍳 오늘 요리',  cls:'comm-type-cook' },
   pick: { label:'🤔 골라줘',      cls:'comm-type-pick' },
+  notice: { label:'📢 공지',      cls:'comm-type-pick' },
 };
 
 const AVATARS = ['😋','🍜','🥩','🍱','👨‍🍳','🥗','🍣','🫕','🍛','🥘'];
@@ -10838,6 +10843,7 @@ function renderCommFeed(tab) {
       : filtered;
     if (voteFilter === 'open') return result.filter(p => p.type === 'pick' && !p.voteClosed && (Date.now() - p.date <= VOTE_DURATION) && p.voteOptions && p.voteOptions.length >= 2);
     if (voteFilter === 'closed') return result.filter(p => p.type === 'pick' && (p.voteClosed || Date.now() - p.date > VOTE_DURATION) && p.voteOptions && p.voteOptions.length >= 2);
+    if (!commFilterTag) { const pin = result.filter(p => p.pinned && p.isOfficial); if (pin.length) result = [...pin, ...result.filter(p => !(p.pinned && p.isOfficial))]; }
     return result;
   })();
 
@@ -10902,11 +10908,12 @@ function renderCommFeed(tab) {
     const imgHtml = (p.imgs && p.imgs.length > 0) ? renderSlide(p.imgs, p.id) : '';
 
     return `
-    <div class="comm-card">
+    <div class="comm-card${p.isOfficial ? ' official' : ''}">
+      ${p.pinned && p.isOfficial ? '<div class="comm-pin">📌 고정된 글</div>' : ''}
       <div class="comm-card-header">
         <div class="comm-user-avatar" onclick="openUserProfile('${p.nick}')" style="cursor:pointer">${p.avatar}</div>
         <div class="comm-user-info" onclick="openUserProfile('${p.nick}')" style="cursor:pointer">
-          <div class="comm-username">${p.nick}${dailyBadge}</div>
+          <div class="comm-username">${p.nick}${p.isOfficial ? '<span class="comm-off-badge">운영자</span>' : ''}${dailyBadge}</div>
           <div class="comm-time">${fmtCommDate(p.date)}</div>
         </div>
         <span class="comm-type-badge ${type.cls}">${type.label}</span>
@@ -10922,7 +10929,7 @@ function renderCommFeed(tab) {
           <button onclick="togglePostMenu('${p.id}')" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:0 2px;line-height:1">⋯</button>
           <div id="post-menu-${p.id}" style="display:none;position:absolute;right:0;top:20px;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;z-index:10;min-width:80px;box-shadow:0 4px 12px rgba(0,0,0,0.3)">
             <div onclick="reportCommPost('${p.id}')" style="padding:10px 14px;font-size:13px;cursor:pointer;color:var(--muted)" onmouseover="this.style.background='var(--surface)'" onmouseout="this.style.background=''">🚨 신고</div>
-            <div onclick="blockCommUser('${p.id}')" style="padding:10px 14px;font-size:13px;cursor:pointer;color:var(--muted);white-space:nowrap" onmouseover="this.style.background='var(--surface)'" onmouseout="this.style.background=''">🚫 이 작성자 차단</div>
+${p.isOfficial ? '' : `<div onclick="blockCommUser('${p.id}')" style="padding:10px 14px;font-size:13px;cursor:pointer;color:var(--muted);white-space:nowrap" onmouseover="this.style.background='var(--surface)'" onmouseout="this.style.background=''">🚫 이 작성자 차단</div>`}
           </div>
         </div>`}
       </div>

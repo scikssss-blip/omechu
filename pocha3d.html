@@ -784,7 +784,7 @@ function onGame(ev, m) {
     if (game && !game.done) return;
     const n = m.kind === 'wc' ? 8 : m.kind === 'vote' ? 3 : 0; if (!n || !Array.isArray(m.opts) || m.opts.length !== n || new Set(m.opts).size !== n || !m.opts.every(o => MENU_NAMES.has(o))) return;
     endGame(); gameSel = null; game = { id: m.id, kind: m.kind, host: m.sid, hostNick: from.d.nick, opts: m.opts, alive: m.opts.slice(), next: [], k: 0, picks: {}, done: false, winner: null };
-    log.push({ sys: true, text: `${from.d.nick}님이 ${m.kind === 'wc' ? '음식 월드컵' : '메뉴 투표'}을 시작했어요` }); armGame(); ui();
+    log.push({ sys: true, text: `${from.d.nick}님이 ${m.kind === 'wc' ? '음식 월드컵을' : '메뉴 투표를'} 시작했어요` }); armGame(); ui();
   } else if (ev === 'g_pick') {
     if (!game || game.done || m.id !== game.id || m.m !== game.k || !Number.isInteger(m.c) || m.c < 0 || m.c >= gameChoices().length || game.picks[m.sid] !== undefined) return;
     game.picks[m.sid] = m.c; renderGame();
