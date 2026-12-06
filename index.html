@@ -10847,7 +10847,7 @@ function renderCommFeed(tab) {
   if (displayed.length === 0) {
     feed.innerHTML = commFilterTag
       ? `<div style="text-align:center;padding:60px 20px;color:var(--muted);font-size:13px">${commFilterTag} 후기가 아직 없어요<br>처음으로 올려 보세요</div>`
-      : dqTop + `<div style="text-align:center;padding:20px 20px 10px;color:var(--muted);font-size:13px">${emptyChar('mandu','wow')}아직 올라온 글이 없어요<br>첫 투표를 올려 보세요</div>${commStarter()}`;
+      : dqTop + `<div style="text-align:center;padding:20px 20px 10px;color:var(--muted);font-size:13px">${emptyChar('mandu','wow')}아직 올라온 글이 없어요<br>${({ pick: '첫 투표를 올려 보세요', menu: '오늘 먹은 걸 처음으로 올려 보세요', diet: '오늘 식단을 처음으로 올려 보세요', cook: '만든 요리를 처음으로 자랑해 보세요' })[currentCommTab] || '첫 글을 올려 보세요'}</div>${commStarter()}`;
     drawDq(); return;
   }
 
@@ -10875,7 +10875,7 @@ function renderCommFeed(tab) {
           `<div class="comm-vote-wrap" style="flex-wrap:wrap">` +
           options.map((opt, i) => {
             const pct = total ? Math.round(counts[i]/total*100) : Math.round(100/options.length);
-            const showResult = voted !== undefined || isClosed;
+            const showResult = (voted !== undefined || isClosed) && total > 0;
             const pend = pendingVotes[p.id] === i;
             const vImg = p.voteImgs && p.voteImgs[i] ? `<div class="comm-vote-img ${pend ? 'pend' : ''}" ${!isClosed && voted === undefined ? `onclick="voteComm('${p.id}',${i})"` : ''}><img loading="lazy" decoding="async" src="${p.voteImgs[i]}" alt=""></div>` : '';
             return `<div style="flex:1;min-width:80px">
@@ -10885,9 +10885,10 @@ function renderCommFeed(tab) {
             </div>`;
           }).join('') +
         `</div>` +
-        (voted !== undefined || isClosed ? commVoteEat(options, counts, voted) : '') +
+        (isClosed && !total ? `<div style="font-size:12px;color:var(--muted);text-align:center;margin-top:6px">아무도 투표하지 않고 마감됐어요</div>` : '') +
+        ((voted !== undefined || isClosed) && total ? commVoteEat(options, counts, voted) : '') +
         (!isClosed && voted === undefined && pendingVotes[p.id] !== undefined ? `<button onclick="confirmVoteComm('${p.id}')" style="width:100%;margin-top:8px;padding:11px;background:var(--orange);border:none;border-radius:12px;color:white;font-size:14px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif">✅ '${options[pendingVotes[p.id]]}'(으)로 확정하기</button><div style="font-size:11px;color:var(--muted);text-align:center;margin-top:5px">확정하기 전에는 다른 걸 눌러 바꾸거나, 같은 걸 다시 눌러 취소할 수 있어요</div>` : '') +
-        (isClosed ? `<button onclick="revoteComm('${p.id}')" style="width:100%;margin-top:8px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Sans KR',sans-serif">🔄 다시 투표하기</button>` : '');
+        (isClosed ? `<button onclick="revoteComm('${p.id}')" style="width:100%;margin-top:8px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Sans KR',sans-serif">🔄 이 투표 다시 열기</button>` : '');
       }
     }
 
