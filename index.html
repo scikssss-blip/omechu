@@ -22,14 +22,14 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="오메추리">
 <meta property="og:title" content="오메추리 · 오늘 뭐 먹지?">
-<meta property="og:description" content="오늘 메뉴 고민 끝! 음식 월드컵·메뉴 배틀로 골라주는 메뉴 추천 앱. 지금 바로 뽑아 보세요 🍽️">
-<meta property="og:image" content="https://www.omechuri.com/og-image.png">
+<meta property="og:description" content="조건만 고르면 메뉴 3개를 골라 드려요. 먹자골목에서 같이 고르고, 음식 월드컵·오늘의 VS로 정해요.">
+<meta property="og:image" content="https://www.omechuri.com/og-image-2.png">
 <meta property="og:url" content="https://www.omechuri.com/">
 <link rel="canonical" href="https://www.omechuri.com/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="오메추리 · 오늘 뭐 먹지?">
-<meta name="twitter:description" content="오늘 메뉴 고민 끝! 음식 월드컵·메뉴 배틀로 골라주는 메뉴 추천 앱 🍽️">
-<meta name="twitter:image" content="https://www.omechuri.com/og-image.png">
+<meta name="twitter:description" content="조건만 고르면 메뉴 3개를 골라 드려요. 먹자골목·음식 월드컵·오늘의 VS">
+<meta name="twitter:image" content="https://www.omechuri.com/og-image-2.png">
 
 <!-- Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.38.4/dist/umd/supabase.min.js"></script>
@@ -6948,6 +6948,19 @@ function renderReportNudge() {
 // 재방문 재기: 앱을 연 날만 하루 한 번 (무작위 이용자 키, 이름·기기정보 없음)
 // 처음 들어오면 6초 뒤 알림 받을지 먼저 물어봄 (안 정했으면 메뉴 정한 뒤에도 한 번 더)
 setTimeout(() => { try { if (!localStorage.getItem('wmjPushAsk')) askPush(); } catch (e) {} }, 6000);
+// 처음 들어온 경로(인스타·카톡·검색 등)를 한 번만 남김. 이름·기기정보 없음
+(function () { try {
+  if (!localStorage.getItem('wmjSrc')) {
+    const q = new URLSearchParams(location.search), ua = navigator.userAgent, ref = document.referrer || '';
+    let s = q.get('from') || q.get('utm_source') || '';
+    if (s === 'push') s = '';
+    if (!s) s = /Instagram/i.test(ua) ? 'insta' : /KAKAOTALK/i.test(ua) ? 'kakao' : /FBAN|FBAV/i.test(ua) ? 'facebook' : /NAVER\(inapp/i.test(ua) ? 'naver'
+      : /threads/i.test(ref) ? 'threads' : /instagram/i.test(ref) ? 'insta' : /naver/i.test(ref) ? 'naver' : /google/i.test(ref) ? 'google' : /daum|kakao/i.test(ref) ? 'kakao'
+      : (ref && !ref.includes(location.host)) ? 'web' : 'direct';
+    localStorage.setItem('wmjSrc', String(s).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20) || 'etc');
+  }
+  if (!localStorage.getItem('wmjSrcSent')) setTimeout(() => { ownerRpc('log_src', { p_src: localStorage.getItem('wmjSrc') }).then(ok => { if (ok) localStorage.setItem('wmjSrcSent', '1'); }).catch(() => {}); }, 3500);
+} catch (e) {} })();
 setTimeout(() => { try { const k = todayKey(); if (localStorage.getItem('wmjDayLogged') !== k) ownerRpc('log_day', { p_kind: 'open' }).then(() => localStorage.setItem('wmjDayLogged', k)).catch(() => {}); } catch (e) {} }, 3000);
 
 function renderMyPage() {

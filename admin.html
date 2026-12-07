@@ -101,6 +101,7 @@ function go(t) {
 }
 const V = html => document.getElementById('view').innerHTML = html;
 
+const SRC_NM = { insta:'인스타그램', kakao:'카카오톡', naver:'네이버', google:'구글', threads:'스레드', facebook:'페이스북', web:'다른 사이트', direct:'직접 입력·북마크', etc:'기타' };
 async function vStats() {
   V('<div class="empty">불러오는 중...</div>');
   const s = await call('admin_stats');
@@ -113,7 +114,13 @@ async function vStats() {
     ${item('처리할 신고', s.reports_open, s.reports_open ? '🚨 신고 탭 확인' : '')}
     ${item('메뉴 건의', s.menu_requests)}
     ${item('최근 7일 추천', s.recs_7d, '추천된 메뉴 수')}
-  </div>`);
+    ${item('오늘 들어온 사람', s.dau ?? 0, `최근 7일 ${s.wau ?? 0}명`)}
+  </div>
+  <div class="card" style="margin-top:12px"><div style="font-weight:700;margin-bottom:8px">처음 들어온 경로 <span class="meta">최근 7일 새로 온 사람</span></div>
+    ${(s.src_7d || []).length ? s.src_7d.map(x => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${esc(SRC_NM[x.src] || x.src)}</span><b>${x.n}명</b></div>`).join('') : '<div class="meta">아직 기록이 없어요</div>'}
+    <div class="meta" style="margin-top:6px">인스타 프로필 링크는 omechuri.com/?from=insta 로 걸어 두세요</div></div>
+  <div class="card"><div style="font-weight:700;margin-bottom:8px">다음 날 다시 왔나 <span class="meta">처음 온 날 기준, 최근 14일</span></div>
+    ${(s.daily || []).length ? s.daily.map(x => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${esc(x.day)}</span><span>${x.users}명 중 <b>${x.back}명</b> ${x.users ? Math.round(x.back / x.users * 100) : 0}%</span></div>`).join('') : '<div class="meta">아직 기록이 없어요</div>'}</div>`);
 }
 
 async function vReports() {
