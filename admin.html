@@ -76,15 +76,16 @@ function toast(m) { const t = document.getElementById('toast'); t.textContent = 
 async function call(fn, args = {}) {
   const { data, error } = await sb.rpc(fn, { p_pass: PASS, ...args });
   if (error) { toast('오류: ' + error.message); throw error; }
-  if (data === null) { toast('비밀번호가 맞지 않아요'); logout(); throw new Error('auth'); }
+  if (data === null) { toast('다시 로그인해 주세요'); logout(); throw new Error('auth'); }
   return data;
 }
 
 async function login() {
   const pw = document.getElementById('pw').value;
   document.getElementById('login-msg').textContent = '확인 중...';
-  const { data } = await sb.rpc('admin_login', { p_pass: pw });
-  if (data === true) { PASS = pw; sessionStorage.setItem('omechuAdmin', pw); show(); }
+  const { data } = await sb.rpc('admin_session', { p_pass: pw });
+  document.getElementById('pw').value = '';
+  if (typeof data === 'string' && data.startsWith('adm_')) { PASS = data; sessionStorage.setItem('omechuAdmin', data); show(); }
   else {
     const { data: mins } = await sb.rpc('admin_locked');
     document.getElementById('login-msg').textContent = mins > 0
@@ -92,7 +93,7 @@ async function login() {
       : '비밀번호가 맞지 않아요 (5번 틀리면 10분 잠금)';
   }
 }
-function logout() { PASS = ''; sessionStorage.removeItem('omechuAdmin'); document.getElementById('app').style.display = 'none'; document.getElementById('login').style.display = 'block'; }
+function logout() { if (PASS.startsWith('adm_')) sb.rpc('admin_logout', { p_token: PASS }); PASS = ''; sessionStorage.removeItem('omechuAdmin'); document.getElementById('app').style.display = 'none'; document.getElementById('login').style.display = 'block'; }
 function show() { document.getElementById('login').style.display = 'none'; document.getElementById('app').style.display = 'block'; go(tab); }
 function go(t) {
   tab = t;
@@ -264,18 +265,21 @@ async function vsPushMe() {
 
 function vSettings() {
   V(`<div style="font-size:14px;margin-bottom:10px">관리자 비밀번호 바꾸기</div>
-     <input id="np1" type="password" placeholder="새 비밀번호 (10자 이상)" autocomplete="new-password">
+     <input id="np0" type="password" placeholder="지금 비밀번호" autocomplete="current-password">
+     <input id="np1" type="password" placeholder="새 비밀번호 (12자 이상)" autocomplete="new-password" style="margin-top:8px">
      <input id="np2" type="password" placeholder="새 비밀번호 다시" autocomplete="new-password" style="margin-top:8px">
      <button class="primary" style="margin-top:10px" onclick="changePw()">바꾸기</button>`);
 }
 async function changePw() {
-  const a = document.getElementById('np1').value, b = document.getElementById('np2').value;
-  if (a.length < 10) return toast('10자 이상으로 정해주세요');
+  const cur = document.getElementById('np0').value, a = document.getElementById('np1').value, b = document.getElementById('np2').value;
+  if (a.length < 12) return toast('12자 이상으로 정해주세요');
   if (a !== b) return toast('두 번 입력한 비밀번호가 달라요');
-  const ok = await call('admin_change_password', { p_new: a });
-  if (ok) { PASS = a; sessionStorage.setItem('omechuAdmin', a); toast('비밀번호를 바꿨어요'); vSettings(); }
+  const { data: ok } = await sb.rpc('admin_change_password', { p_pass: cur, p_new: a });
+  if (ok) { toast('비밀번호를 바꿨어요 · 새 비밀번호로 다시 들어와 주세요'); setTimeout(logout, 1200); }
+  else toast('지금 비밀번호가 맞지 않아요');
 }
 
+if (PASS && !PASS.startsWith('adm_')) { PASS = ''; sessionStorage.removeItem('omechuAdmin'); }   // 예전 방식(비밀번호 저장)은 지움
 if (PASS) sb.rpc('admin_login', { p_pass: PASS }).then(({ data }) => data === true ? show() : logout());
 </script>
 </body>
