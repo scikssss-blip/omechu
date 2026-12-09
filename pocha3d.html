@@ -456,7 +456,7 @@ function roofSign(name, bg, fg, x, y, z, faceY) {
 }
 
 function buildStreet() {
-  const road = add(new THREE.PlaneGeometry(9.4, 48), mat(crayon('#a8987e', ['#c4b59a', '#8a7a62', '#d6c8ae'], { grid: '#7a6a52', gs: 64, gw: 5, rep: [5, 24] })), 0.3, 0.012, 3);       // 마을 돌길 road.rotation.x = -Math.PI / 2;
+  const road = add(new THREE.PlaneGeometry(9.4, 48), mat(crayon('#a8987e', ['#c4b59a', '#8a7a62', '#d6c8ae'], { grid: '#7a6a52', gs: 64, gw: 5, rep: [5, 24] })), 0.3, 0.012, 3); road.rotation.x = -Math.PI / 2;
   const lit = winLit, litB = winLitB;
   // 가게 건물: 나라별 전통 건물 (한옥 / 일본 마치야 / 중국 누각 / 유럽 비스트로)
   for (const id of Object.keys(SHOPZ)) shopFront(id, SHOPZ[id].side, FRONT[SHOPZ[id].side], DOOR3[id].z, lit);
