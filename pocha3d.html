@@ -756,7 +756,7 @@ function joinTable(t) {
     const text = clean(m.text); if (!text) return;
     log.push({ nick: p.d.nick, text, mine: p.mine, sid: p.sid }); log = log.slice(-30); bubble(p, text, '', 4200); ui(true);
   });
-  for (const ev of ['g_start', 'g_pick', 'g_res']) c.on('broadcast', { event: ev }, ({ payload: m }) => { if (me.t === my) onGame(ev, m); });
+  for (const ev of ['g_start', 'g_pick', 'g_res', 'g_stop']) c.on('broadcast', { event: ev }, ({ payload: m }) => { if (me.t === my) onGame(ev, m); });
   c.subscribe(); tch = c;
 }
 function leaveTable() { endGame(); if (tch && sb) { try { sb.removeChannel(tch); } catch (e) {} } tch = null; }
@@ -831,7 +831,7 @@ function pickGame(c) {
 }
 function renderGame() {
   const el = $('game'); if (!el) return; if (!game) { el.innerHTML = ''; return; }
-  const pic = (name) => { const m = MENU_NAMES.get(name); return m && m.img ? `<img src="${m.img}" alt="">` : `<span class="em">${m ? m.emoji : '🍽️'}</span>`; };
+  const pic = (name) => { const m = MENU_NAMES.get(name) || [...MENU_NAMES.values()].find(x => x.img && x.name.startsWith(name)); return m && m.img ? `<img src="${m.img}" alt="">` : `<span class="em">${m ? m.emoji : '🍽️'}</span>`; };
   if (game.done) { el.innerHTML = `<div class="game"><div class="win">${pic(game.winner)}🎉 ${esc(game.winner)}</div><div class="row" style="margin-top:10px;justify-content:center"><a class="btn hot" href="./#eat=${encodeURIComponent(game.winner)}">🍽️ 먹으러 가기</a><button class="btn" id="gx">닫기</button></div></div>`; $('gx').onclick = endGame; return; }
   const ch2 = gameChoices(), mine = game.picks[SID], total = tableSids().length, done = Object.keys(game.picks).length;
   const title = game.kind === 'vote' ? (game.vs ? '🔥 오늘의 VS · 우리 테이블' : '🗳️ 메뉴 투표') : `🏆 음식 월드컵 · ${game.alive.length === 2 ? '결승' : game.alive.length + '강'} ${game.k + 1}/${game.alive.length / 2}`;
