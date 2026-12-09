@@ -71,7 +71,7 @@ let tab = 'stats';
 
 const esc = v => String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
 const when = d => { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleString('ko-KR', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' }); };
-const typeName = { notice:'공지', menu:'오늘의 메뉴', pick:'골라줘', diet:'오늘 식단', cook:'오늘 요리' };
+const typeName = { notice:'공지', menu:'오늘의 메뉴', pick:'골라줘', diet:'오늘 식단', cook:'오늘 요리', food:'음식 이야기', chat:'잡담' };
 function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2200); }
 async function call(fn, args = {}) {
   const { data, error } = await sb.rpc(fn, { p_pass: PASS, ...args });

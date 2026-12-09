@@ -488,8 +488,7 @@
   .comm-write-btn { background:var(--orange); color:white; border:none; border-radius:8px; padding:8px 16px; font-size:12px; font-weight:700; cursor:pointer; font-family:'Noto Sans KR',sans-serif; flex-shrink:0; box-shadow:0 2px 8px rgba(0,0,0,0.22); }
 
   .comm-tabs {
-    display:flex; gap:6px; margin-bottom:16px;
-    overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none; padding-bottom:2px;
+    display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;
   }
   .comm-tabs::-webkit-scrollbar { display:none; }
   .comm-tab {
@@ -563,6 +562,15 @@
   .comm-type-diet   { background:rgba(6,214,160,0.12);  color:#06d6a0; }
   .comm-type-cook   { background:rgba(255,209,102,0.15); color:#e6aa00; }
   .comm-type-pick   { background:rgba(120,120,255,0.12); color:#7878ff; }
+  .comm-type-food   { background:rgba(255,140,66,0.14); color:#ff8c42; }
+  .comm-type-chat   { background:rgba(161,161,170,0.16); color:var(--muted); }
+  .comm-type-selector { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:6px 0 10px; }
+  .comm-type-selector .comm-type-btn { padding:11px 4px; font-size:12px; }
+  .comm-prompt { display:flex; align-items:center; gap:10px; padding:12px; margin-bottom:10px; border:1px solid var(--border); border-radius:12px; background:var(--surface); cursor:pointer; }
+  .comm-prompt .q { flex:1; font-size:13px; color:var(--muted); }
+  .comm-prompt .w { background:var(--orange); color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:12px; font-weight:700; font-family:'Noto Sans KR',sans-serif; cursor:pointer; flex-shrink:0; }
+  .comm-prompt-chips { display:flex; gap:6px; flex-wrap:wrap; margin:-2px 0 12px; }
+  .comm-prompt-chips button { border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:8px; padding:6px 10px; font-size:12px; font-family:'Noto Sans KR',sans-serif; cursor:pointer; }
 
   .comm-write-modal-backdrop {
     display:none; position:fixed; inset:0;
@@ -2104,7 +2112,10 @@
     <button class="comm-tab" onclick="switchCommTab(this,'menu')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M8 20h8"/><path d="M9 3.5c-.8 1 .8 2-.1 3.2M12.5 3.5c-.8 1 .8 2-.1 3.2M16 3.5c-.8 1 .8 2-.1 3.2"/></svg>오늘의 메뉴</button>
     <button class="comm-tab" onclick="switchCommTab(this,'diet')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19c3-4 6-7 10-10"/></svg>오늘 식단</button>
     <button class="comm-tab" onclick="switchCommTab(this,'cook')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="13" r="6.5"/><path d="M16.2 11.2 22 8.5"/><path d="M8 4.5c-.6.8.6 1.5-.1 2.4M11 4c-.6.8.6 1.5-.1 2.4"/></svg>오늘 요리</button>
+    <button class="comm-tab" onclick="switchCommTab(this,'food')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>음식 이야기</button>
+    <button class="comm-tab" onclick="switchCommTab(this,'chat')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15H4V4h13v4"/><path d="M9 9h11v9h-3l-3 3v-3H9z"/></svg>잡담</button>
   </div>
+  <div id="comm-prompt"></div>
 
   <!-- 음식 골라보기 -->
   <div style="display:flex;align-items:center;justify-content:space-between;margin:6px 0 4px">
@@ -2115,15 +2126,16 @@
       <!-- TOP5 드롭다운 -->
       <div id="comm-ticker-dropdown" style="display:none;position:absolute;top:26px;left:0;min-width:180px;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:8px 0;z-index:300;box-shadow:0 4px 16px rgba(0,0,0,0.3)"></div>
     </div>
-    <div style="display:flex;gap:5px;flex-shrink:0">
+    <div style="display:flex;gap:5px;flex-shrink:0;align-items:center">
+      <span id="vote-filter-label" style="font-size:11px;color:var(--muted);margin-right:2px">투표</span>
       <button id="vote-open-btn" onclick="setVoteFilter('open')"
-        style="background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:9px 12px;font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s">진행 중</button>
+        style="background:var(--card);border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s">진행 중</button>
       <button id="vote-closed-btn" onclick="setVoteFilter('closed')"
-        style="background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:9px 12px;font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s">마감</button>
-      <button onclick="openMenuPickSheet()"
+        style="background:var(--card);border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s">마감</button>
+      <button id="menu-pick-btn" onclick="openMenuPickSheet()"
         style="background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:9px 12px;font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s"
         onmouseover="this.style.borderColor='var(--orange)';this.style.color='var(--orange)'"
-        onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">음식 골라 보기</button>
+        onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">메뉴별 글 보기</button>
     </div>
   </div>
   <!-- 필터 활성 칩 -->
@@ -2274,6 +2286,8 @@
       <button class="comm-type-btn" data-type="menu" onclick="selectCommType(this)">🍽️ 오늘의 메뉴</button>
       <button class="comm-type-btn" data-type="diet" onclick="selectCommType(this)">💪 오늘 식단</button>
       <button class="comm-type-btn" data-type="cook" onclick="selectCommType(this)">👨‍🍳 오늘 요리</button>
+      <button class="comm-type-btn" data-type="food" onclick="selectCommType(this)">🍳 음식 이야기</button>
+      <button class="comm-type-btn" data-type="chat" onclick="selectCommType(this)">💬 잡담</button>
     </div>
     <textarea class="comm-write-textarea" id="comm-write-text" placeholder="오늘 뭐 드셨어요? 자유롭게 써주세요 😊" maxlength="100" oninput="document.getElementById('comm-char-count').textContent=this.value.length+'/'+this.maxLength"></textarea>
     <div style="text-align:right;font-size:11px;color:var(--muted);margin-top:3px"><span id="comm-char-count">0/100</span></div>
@@ -10814,6 +10828,8 @@ const TYPE_INFO = {
   diet: { label:'💪 오늘 식단',   cls:'comm-type-diet' },
   cook: { label:'👨‍🍳 오늘 요리',  cls:'comm-type-cook' },
   pick: { label:'🤔 골라줘',      cls:'comm-type-pick' },
+  food: { label:'🍳 음식 이야기', cls:'comm-type-food' },
+  chat: { label:'💬 잡담',        cls:'comm-type-chat' },
   notice: { label:'📢 공지',      cls:'comm-type-pick' },
 };
 
@@ -10860,17 +10876,17 @@ function renderCommFeed(tab) {
     return result;
   })();
 
-  const dqTop = !commFilterTag && !voteFilter && displayed.length < 4
-    ? `<div class="dq-home comm-dq"><div class="dq-h"><b>오늘의 투표</b><span id="comm-daily-q-date"></span></div><div id="comm-daily-q-card"></div></div>` : '';
+  const dqTop = '';
+  renderCommToolbar();
   const drawDq = () => { if (dqTop) try { renderDailyQInto('comm-daily-q-card', 'comm-daily-q-date'); } catch (e) {} };
   if (displayed.length === 0) {
     feed.innerHTML = commFilterTag
       ? `<div style="text-align:center;padding:60px 20px;color:var(--muted);font-size:13px">${commFilterTag} 후기가 아직 없어요<br>처음으로 올려 보세요</div>`
-      : dqTop + `<div style="text-align:center;padding:20px 20px 10px;color:var(--muted);font-size:13px">${emptyChar('mandu','wow')}아직 올라온 글이 없어요<br>${({ pick: '첫 투표를 올려 보세요', menu: '오늘 먹은 걸 처음으로 올려 보세요', diet: '오늘 식단을 처음으로 올려 보세요', cook: '만든 요리를 처음으로 자랑해 보세요' })[currentCommTab] || '첫 글을 올려 보세요'}</div>${commStarter()}`;
+      : dqTop + `<div style="text-align:center;padding:20px 20px 10px;color:var(--muted);font-size:13px">${emptyChar('mandu','wow')}아직 올라온 글이 없어요<br>${({ pick: '첫 투표를 올려 보세요', menu: '오늘 먹은 걸 처음으로 올려 보세요', diet: '오늘 식단을 처음으로 올려 보세요', cook: '만든 요리를 처음으로 자랑해 보세요', food: '첫 음식 이야기를 꺼내 보세요', chat: '첫 잡담을 남겨 보세요' })[currentCommTab] || '첫 글을 올려 보세요'}</div>`;
     drawDq(); return;
   }
 
-  const starterTop = !commFilterTag && displayed.length < 4 ? commStarter() : '';
+  const starterTop = '';
   setTimeout(drawDq, 0);
   feed.innerHTML = dqTop + starterTop + displayed.map(p => {
     const type = TYPE_INFO[p.type] || TYPE_INFO.menu;
@@ -10969,6 +10985,7 @@ ${p.isOfficial ? '' : `<div onclick="blockCommUser('${p.id}')" style="padding:10
 function switchCommTab(el, tab) {
   document.querySelectorAll('.comm-tab').forEach(b => b.classList.remove('active'));
   el.classList.add('active');
+  if (tab !== 'all' && tab !== 'pick' && voteFilter) setVoteFilter(voteFilter);
   renderHotBanner(tab);
   renderCommFeed(tab);
 }
@@ -11104,8 +11121,10 @@ const PLACEHOLDER_BY_TYPE = {
   diet: '오늘 식단을 기록해 보세요 💪 칼로리나 영양도 적어 보세요!',
   cook: '직접 만든 요리를 자랑해 보세요 👨‍🍳 레시피도 공유해 주세요!',
   pick: '추천받고 싶은 상황을 설명해 주세요 🤔 ex) 야식으로 뭐 시킬지 고민이에요!',
+  food: '음식 얘기라면 뭐든요. 맛집 정보, 먹는 꿀팁, 요즘 꽂힌 맛',
+  chat: '오늘 있었던 일, 아무 얘기나 편하게',
 };
-const MAXLEN_BY_TYPE = { menu:100, diet:150, cook:200, pick:100 };
+const MAXLEN_BY_TYPE = { menu:100, diet:150, cook:200, pick:100, food:300, chat:300 };
 const MENUTAG_LABEL_BY_TYPE = {
   menu: '오늘 먹은 메뉴 태그',
   diet: '식단 메뉴 태그',
@@ -11114,6 +11133,25 @@ const MENUTAG_LABEL_BY_TYPE = {
 };
 
 // 글이 적을 때 맨 위에 보여 주는 '이렇게 시작해 보세요'
+const COMM_PROMPT = {
+  all:  ['오늘 뭐 먹었는지, 뭐 먹을지 아무거나 올려 보세요', 'chat'],
+  pick: ['뭐 먹을지 못 정했으면 투표로 물어보세요', 'pick'],
+  menu: ['오늘 먹은 거 사진 한 장 올려 볼까요?', 'menu'],
+  diet: ['오늘 식단 기록해 두면 나중에 보기 좋아요', 'diet'],
+  cook: ['직접 만든 요리 자랑해 주세요', 'cook'],
+  food: ['맛집, 먹는 꿀팁, 요즘 꽂힌 맛 이야기', 'food'],
+  chat: ['오늘 하루 어땠어요? 아무 얘기나 괜찮아요', 'chat'],
+};
+function renderCommToolbar() {
+  const t = currentCommTab || 'all';
+  const showVote = t === 'all' || t === 'pick';
+  ['vote-open-btn', 'vote-closed-btn', 'vote-filter-label'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = showVote ? '' : 'none'; });
+  const mp = document.getElementById('menu-pick-btn'); if (mp) mp.style.display = (t === 'all' || t === 'menu' || t === 'diet' || t === 'cook') ? '' : 'none';
+  const box = document.getElementById('comm-prompt'); if (!box) return;
+  const [q, type] = COMM_PROMPT[t] || COMM_PROMPT.all;
+  box.innerHTML = `<div class="comm-prompt" onclick="openCommWriteAs('${type}')"><span class="q">${q}</span><button class="w">글쓰기</button></div>` +
+    (t === 'all' ? `<div class="comm-prompt-chips"><button onclick="openCommWriteAs('pick')">🤔 투표 올리기</button><button onclick="openCommWriteAs('menu')">🍽️ 먹은 거 인증</button><button onclick="openCommWriteAs('food')">🍳 음식 이야기</button><button onclick="openCommWriteAs('chat')">💬 잡담</button></div>` : '');
+}
 function commStarter() {
   return `<div class="comm-starter"><button onclick="openCommWriteAs('pick')">${ic('ballot')}<b>뭐 먹을지 투표 올리기</b><small>선택지 2~4개, 3시간 동안</small></button>
     <button onclick="openCommWriteAs('menu')">${ic('tray')}<b>오늘 먹은 거 인증</b><small>사진 한 장이면 돼요</small></button></div>`;
@@ -11188,7 +11226,7 @@ function selectCommType(btn) {
   if (counter) counter.textContent = ta.value.length + '/' + maxLen;
   // 오메추리는 별점 + 사진 추가 숨김
   const starSection = document.getElementById('comm-star-section');
-  if (starSection) starSection.style.display = isPick ? 'none' : 'block';
+  if (starSection) starSection.style.display = (isPick || selectedCommType === 'food' || selectedCommType === 'chat') ? 'none' : 'block';
   const imgBtn = document.getElementById('comm-img-btn');
   if (imgBtn) imgBtn.style.display = isPick ? 'none' : '';
 }
