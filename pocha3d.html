@@ -46,6 +46,7 @@
   .game { background:#1b1529f2; border:1px solid #4a4063; border-radius:14px; padding:10px; margin-bottom:8px; }
   .game .gt { font-size:13px; font-weight:800; margin-bottom:8px; display:flex; justify-content:space-between; gap:8px; }
   .game .gt small { font-weight:400; color:#cfc6e6; }
+  .game .gt { align-items:center; } .game .gt small { margin-left:auto; } .game .gstop { padding:5px 10px; font-size:12px; flex:none; }
   .game .go { display:flex; gap:8px; }
   .game .go button { flex:1; min-width:0; background:#2a2240; border:2px solid #4a4063; border-radius:12px; color:#fff; padding:0 0 8px; font-size:13px; font-weight:700; overflow:hidden; }
   .game .go button img, .game .go button .em { display:block; width:100%; aspect-ratio:1/1; height:auto; max-height:118px; object-fit:cover; margin-bottom:7px; background:#120e1e; font-size:40px; line-height:96px; }
@@ -771,10 +772,17 @@ function startGame(kind) {
   if (Date.now() - lastGame < 4000) { toast('잠시 후에 다시 눌러 주세요'); return; } lastGame = Date.now();
   let pool = menuDB.filter(m => TH.tags.some(t => m.tags.includes(t))).sort(() => Math.random() - 0.5); const n = kind === 'wc' ? 8 : 3;
   if (lateNight()) { const night = pool.filter(m => m.tags.includes('🌙 야식') || m.tags.includes('🍺 술안주')); if (night.length >= n) pool = night.concat(pool.filter(m => !night.includes(m))); }   // 야식 시간엔 야식 메뉴 먼저
-  const opts = pool.filter(m => m.img).concat(pool.filter(m => !m.img)).slice(0, n).sort(() => Math.random() - 0.5).map(m => m.name);
-  if (opts.length < n) { toast('이 가게는 메뉴가 부족해요'); return; }
+  let opts = pool.filter(m => m.img).concat(pool.filter(m => !m.img)).slice(0, n).sort(() => Math.random() - 0.5).map(m => m.name);
+  const vsp = vsPair(); if (kind === 'vote' && vsp) opts = vsp;   // 테이블 투표는 이 가게 '오늘의 VS' 두 메뉴로
+  if (opts.length < (kind === 'vote' && vsp ? 2 : n)) { toast('이 가게는 메뉴가 부족해요'); return; }
   const payload = { id: SID + Date.now().toString(36), kind, opts, sid: SID };
   if (tch) tch.send({ type: 'broadcast', event: 'g_start', payload }); else onGame('g_start', payload);
+}
+function vsPair() { try { const v = window.VS && VS.byShop(RID); return v && v.a && v.b && v.a !== v.b ? [String(v.a), String(v.b)] : null; } catch (e) { return null; } }
+function stopGame() {
+  if (!game || game.done) { endGame(); return; }
+  const payload = { id: game.id, sid: SID };
+  if (tch) tch.send({ type: 'broadcast', event: 'g_stop', payload }); else onGame('g_stop', payload);
 }
 function gameChoices() { return game.kind === 'vote' ? game.opts : [game.alive[game.k * 2], game.alive[game.k * 2 + 1]]; }
 function onGame(ev, m) {
@@ -782,9 +790,13 @@ function onGame(ev, m) {
   const from = people.get(m.sid); if (!from || from.t !== me.t || muted.has(m.sid)) return;
   if (ev === 'g_start') {
     if (game && !game.done) return;
-    const n = m.kind === 'wc' ? 8 : m.kind === 'vote' ? 3 : 0; if (!n || !Array.isArray(m.opts) || m.opts.length !== n || new Set(m.opts).size !== n || !m.opts.every(o => MENU_NAMES.has(o))) return;
-    endGame(); gameSel = null; game = { id: m.id, kind: m.kind, host: m.sid, hostNick: from.d.nick, opts: m.opts, alive: m.opts.slice(), next: [], k: 0, picks: {}, done: false, winner: null };
-    log.push({ sys: true, text: `${from.d.nick}님이 ${m.kind === 'wc' ? '음식 월드컵을' : '메뉴 투표를'} 시작했어요` }); armGame(); ui();
+    const vsp = vsPair(), isVs = m.kind === 'vote' && vsp && Array.isArray(m.opts) && m.opts.length === 2 && m.opts.every(o => vsp.includes(o));
+    const n = m.kind === 'wc' ? 8 : m.kind === 'vote' ? (isVs ? 2 : 3) : 0; if (!n || !Array.isArray(m.opts) || m.opts.length !== n || new Set(m.opts).size !== n || !(isVs || m.opts.every(o => MENU_NAMES.has(o)))) return;
+    endGame(); gameSel = null; game = { vs: !!isVs, id: m.id, kind: m.kind, host: m.sid, hostNick: from.d.nick, opts: m.opts, alive: m.opts.slice(), next: [], k: 0, picks: {}, done: false, winner: null };
+    log.push({ sys: true, text: `${from.d.nick}님이 ${m.kind === 'wc' ? '음식 월드컵을' : isVs ? '오늘의 VS 투표를' : '메뉴 투표를'} 시작했어요` }); armGame(); ui();
+  } else if (ev === 'g_stop') {
+    if (!game || game.done || m.id !== game.id) return;
+    endGame(); log.push({ sys: true, text: `${from.d.nick}님이 고르기를 그만했어요` }); ui(true); return;
   } else if (ev === 'g_pick') {
     if (!game || game.done || m.id !== game.id || m.m !== game.k || !Number.isInteger(m.c) || m.c < 0 || m.c >= gameChoices().length || game.picks[m.sid] !== undefined) return;
     game.picks[m.sid] = m.c; renderGame();
@@ -822,11 +834,12 @@ function renderGame() {
   const pic = (name) => { const m = MENU_NAMES.get(name); return m && m.img ? `<img src="${m.img}" alt="">` : `<span class="em">${m ? m.emoji : '🍽️'}</span>`; };
   if (game.done) { el.innerHTML = `<div class="game"><div class="win">${pic(game.winner)}🎉 ${esc(game.winner)}</div><div class="row" style="margin-top:10px;justify-content:center"><a class="btn hot" href="./#eat=${encodeURIComponent(game.winner)}">🍽️ 먹으러 가기</a><button class="btn" id="gx">닫기</button></div></div>`; $('gx').onclick = endGame; return; }
   const ch2 = gameChoices(), mine = game.picks[SID], total = tableSids().length, done = Object.keys(game.picks).length;
-  const title = game.kind === 'vote' ? '🗳️ 메뉴 투표' : `🏆 음식 월드컵 · ${game.alive.length === 2 ? '결승' : game.alive.length + '강'} ${game.k + 1}/${game.alive.length / 2}`;
+  const title = game.kind === 'vote' ? (game.vs ? '🔥 오늘의 VS · 우리 테이블' : '🗳️ 메뉴 투표') : `🏆 음식 월드컵 · ${game.alive.length === 2 ? '결승' : game.alive.length + '강'} ${game.k + 1}/${game.alive.length / 2}`;
   const okBtn = mine !== undefined ? `<div style="text-align:center;font-size:12px;color:#cfc6e6;margin-top:8px">확정했어요 · 다른 분을 기다리는 중</div>`
     : gameSel !== null ? `<button class="btn hot ok" id="gok">✅ '${esc(ch2[gameSel])}'(으)로 확정하기</button>` : `<div style="text-align:center;font-size:12px;color:#cfc6e6;margin-top:8px">고른 뒤 확정하기를 눌러요 · 확정 전엔 바꿀 수 있어요</div>`;
-  el.innerHTML = `<div class="game"><div class="gt"><span>${title}</span><small>${done}/${total}명 확정</small></div><div class="go">${ch2.map((o, i) => `${i && game.kind === 'wc' ? '<span class="vs">VS</span>' : ''}<button data-c="${i}" class="${mine === i ? 'mine' : gameSel === i && mine === undefined ? 'sel' : ''}" ${mine !== undefined ? 'disabled' : ''}>${pic(o)}${mine === i || (gameSel === i && mine === undefined) ? '✓ ' : ''}${esc(o)}</button>`).join('')}</div>${okBtn}</div>`;
+  el.innerHTML = `<div class="game"><div class="gt"><span>${title}</span><small>${done}/${total}명 확정</small><button class="btn gstop" id="gstop">그만하기</button></div><div class="go">${ch2.map((o, i) => `${i && game.kind === 'wc' ? '<span class="vs">VS</span>' : ''}<button data-c="${i}" class="${mine === i ? 'mine' : gameSel === i && mine === undefined ? 'sel' : ''}" ${mine !== undefined ? 'disabled' : ''}>${pic(o)}${mine === i || (gameSel === i && mine === undefined) ? '✓ ' : ''}${esc(o)}</button>`).join('')}</div>${okBtn}</div>`;
   el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { gameSel = gameSel === +b.dataset.c ? null : +b.dataset.c; renderGame(); });
+  if ($('gstop')) $('gstop').onclick = stopGame;
   if ($('gok')) $('gok').onclick = () => { const c = gameSel; gameSel = null; pickGame(c); };
 }
 
@@ -923,7 +936,7 @@ function ui(logOnly) {
   const emo = (xs, st = '') => `<div class="emo" ${st}>${xs.map(e => `<button data-e="${e}" aria-label="감정 표현 ${e}">${e}</button>`).join('')}</div>`;
   if (mode === 'walk') P.innerHTML = `<div class="where">테이블을 누르면 바로 앉아요 <small>· 대화는 앉아야 할 수 있어요</small></div><div class="row"><button class="btn hot" id="q1">🪑 바로 앉기</button><button class="btn" id="qo">🚪 나가기</button><button class="btn" id="q2">${RID === 'pocha' ? '🍶' : '🍚'} ${TH.solo} 가기</button></div>${emo(EMOTES)}`;
   else if (mode === 'solo') P.innerHTML = `<div class="log" id="log">${logHTML}</div><div class="where">${RID === 'pocha' ? '🍶' : '🍚'} ${TH.solo} <small>· 대화 없이 듣고 싶은 소리만 골라 틀어요</small></div><div class="row" id="asmr"></div><div class="row" style="margin-top:8px"><button class="btn" id="up">🚪 일어나기</button></div>`;
-  else P.innerHTML = `<div id="game"></div><div class="log" id="log">${logHTML}</div><div class="where"><span id="where2">${whereText()}</span></div><div class="row"><input class="in" id="msg" maxlength="60" placeholder="우리 테이블에만 보여요" autocomplete="off" enterkeyhint="send"><button class="btn hot" id="go">전송</button></div><div class="row" style="margin-top:8px"><button class="btn${lateNight() ? ' hot' : ''}" id="gv">${lateNight() ? '🌙 야식 투표' : '🗳️ 메뉴 투표'}</button><button class="btn" id="gw">🏆 음식 월드컵</button><button class="btn" id="up">🚪 일어나기</button></div>${emo(EMOTES.concat('🍻'))}`;
+  else P.innerHTML = `<div id="game"></div><div class="log" id="log">${logHTML}</div><div class="where"><span id="where2">${whereText()}</span></div><div class="row"><input class="in" id="msg" maxlength="60" placeholder="우리 테이블에만 보여요" autocomplete="off" enterkeyhint="send"><button class="btn hot" id="go">전송</button></div><div class="row" style="margin-top:8px"><button class="btn${lateNight() ? ' hot' : ''}" id="gv">${vsPair() ? '🔥 VS로 테이블 투표' : lateNight() ? '🌙 야식 투표' : '🗳️ 메뉴 투표'}</button><button class="btn" id="gw">🏆 음식 월드컵</button><button class="btn" id="up">🚪 일어나기</button></div>${emo(EMOTES.concat('🍻'))}`;
   if (AI_READY && owners.length && (mode === 'walk' || mode === 'solo')) P.insertAdjacentHTML('beforeend', `<div class="row" style="margin-top:8px"><button class="btn" id="qa">💬 ${esc(ownerName())}께 메뉴 물어보기</button></div>`);
   if (window.VS && mode !== 'solo') { const v = VS.byShop(RID); P.insertAdjacentHTML('afterbegin', `<div class="row" style="margin-bottom:8px"><button class="btn" id="vsb">🔥 오늘의 VS${v ? ` · ${esc(v.a)} vs ${esc(v.b)}${v.my ? ' ✓' : ''}` : ''}</button></div>`); }
   const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
