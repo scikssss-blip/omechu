@@ -22,13 +22,13 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="오메추리">
 <meta property="og:title" content="오메추리 · 오늘 뭐 먹지?">
-<meta property="og:description" content="조건만 고르면 메뉴 3개를 골라 드려요. 먹자골목에서 같이 고르고, 음식 월드컵·오늘의 VS로 정해요.">
+<meta property="og:description" content="조건만 고르면 메뉴 3개를 골라 드려요. 오메추리 마을에서 같이 고르고, 음식 월드컵·오늘의 VS로 정해요.">
 <meta property="og:image" content="https://www.omechuri.com/og-image-2.png">
 <meta property="og:url" content="https://www.omechuri.com/">
 <link rel="canonical" href="https://www.omechuri.com/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="오메추리 · 오늘 뭐 먹지?">
-<meta name="twitter:description" content="조건만 고르면 메뉴 3개를 골라 드려요. 먹자골목·음식 월드컵·오늘의 VS">
+<meta name="twitter:description" content="조건만 고르면 메뉴 3개를 골라 드려요. 오메추리 마을·음식 월드컵·오늘의 VS">
 <meta name="twitter:image" content="https://www.omechuri.com/og-image-2.png">
 
 <!-- Supabase -->
@@ -2079,7 +2079,7 @@
   </div>
   <div class="pc-entry" onclick="showPage('pocha')">
     <span style="font-size:28px">🏮</span>
-    <div><div class="t">오메추리 먹자골목</div><div class="s" id="pc-entry-home">포차·한식·일식·중식·양식, 들어가서 같이 골라요</div></div>
+    <div><div class="t">오메추리 마을</div><div class="s" id="pc-entry-home">포차·한식·일식·중식·양식, 들어가서 같이 골라요</div></div>
     <span class="go">들어가기</span>
   </div>
   </div>
@@ -2418,7 +2418,7 @@
       <div style="font-size:13px;color:var(--muted);margin-bottom:16px">오메추리 마을에서 같이 골라요</div>
       <div class="ob-list">
         <button class="ob-row" onclick="closeOnboarding()"><i class="ic" data-ic="utensils"></i><span><b>메뉴 3개 추천</b><small>요리·배달·외식 중 고르면 바로 골라 드려요</small></span></button>
-        <button class="ob-row" onclick="closeOnboarding();showPage('pocha')"><i class="ic" data-ic="map"></i><span><b>먹자골목</b><small>포차·한식집에 들어가 사람들과 같이 골라요</small></span></button>
+        <button class="ob-row" onclick="closeOnboarding();showPage('pocha')"><i class="ic" data-ic="map"></i><span><b>오메추리 마을</b><small>포차·한식집에 들어가 사람들과 같이 골라요</small></span></button>
         <button class="ob-row" onclick="closeOnboarding();showTab('fun')"><i class="ic" data-ic="trophy"></i><span><b>음식 월드컵</b><small>둘 중 하나씩 고르다 보면 오늘 메뉴가 나와요</small></span></button>
       </div>
       <button onclick="closeOnboarding()" style="width:100%;margin-top:20px;padding:16px;background:var(--orange);border:none;border-radius:14px;color:white;font-size:17px;font-weight:700;cursor:pointer;font-family:'Jua',sans-serif">지금 추천받기</button>
@@ -2521,7 +2521,7 @@
   </div>
   <div class="pc-entry" onclick="showPage('pocha')">
     <span style="font-size:28px">🏮</span>
-    <div><div class="t">오메추리 먹자골목</div><div class="s" id="pc-entry-fun">포차·한식·일식·중식·양식, 들어가서 같이 골라요</div></div>
+    <div><div class="t">오메추리 마을</div><div class="s" id="pc-entry-fun">포차·한식·일식·중식·양식, 들어가서 같이 골라요</div></div>
     <span class="go">들어가기</span>
   </div>
 
@@ -6555,7 +6555,7 @@ function pickAvatarPhoto(input) {
   im.src = url;
 }
 document.addEventListener('DOMContentLoaded', paintFoodFriends);
-// 3D 가게에서 돌아오면 먹자골목 화면으로 바로 엶
+// 3D 가게에서 돌아오면 오메추리 마을 화면으로 바로 엶
 window.addEventListener('load', () => {
   const h = location.hash, v2d = new URLSearchParams(location.search).get('v2d');
   if (h.startsWith('#eat=')) {                               // 3D 가게 월드컵 우승 메뉴 → 어떻게 먹을까? 창
@@ -6856,7 +6856,7 @@ async function shareYesterdayVS() {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   g.fillStyle = '#1b1529'; g.fillRect(0, 0, W, H);
   const d = new Date(); d.setDate(d.getDate() - 1);
-  g.fillStyle = '#ffc27a'; g.font = '700 34px "Noto Sans KR", sans-serif'; g.fillText(`${d.getMonth() + 1}월 ${d.getDate()}일 먹자골목`, 80, 130);
+  g.fillStyle = '#ffc27a'; g.font = '700 34px "Noto Sans KR", sans-serif'; g.fillText(`${d.getMonth() + 1}월 ${d.getDate()}일 오메추리 마을`, 80, 130);
   g.fillStyle = '#fff'; g.font = '84px Jua, "Noto Sans KR", sans-serif'; g.fillText('어제의 VS 결과', 80, 230);
   const rows = list.slice(0, 5), top = 300, rh = Math.min(190, (H - top - 140) / rows.length);
   rows.forEach((v, i) => {
@@ -10478,7 +10478,7 @@ function saveCommLocal() {
 }
 const SUPABASE_KEY = 'sb_publishable_fHCAe5O2yY_EPtZhdGPyJg_cHPkjgiB';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-// 홈 '먹자골목' 입구에 지금 골목에 있는 사람 수 (나는 세지 않고 보기만 함)
+// 홈 '오메추리 마을' 입구에 지금 골목에 있는 사람 수 (나는 세지 않고 보기만 함)
 let homeLobby = null;
 function watchStreetCount(on) {
   try {

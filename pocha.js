@@ -1,5 +1,5 @@
 // ═════════════════════════════════════════════
-// 오메추리 먹자골목: 걸어 다니다 가게에 들어가 같이 앉는 가상 공간
+// 오메추리 마을: 걸어 다니다 가게에 들어가 같이 앉는 가상 공간
 // - 골목(street)에서 가게 문을 누르면 그 가게 방으로 들어간다
 // - 가게: 포차 · 한식집 · 일식집 · 중식집 · 양식집 (테이블 4개 × 4자리)
 // - Supabase Realtime(Presence + Broadcast) 사용, 대화는 서버에 저장하지 않음
@@ -23,7 +23,7 @@
   };
   // bg: Canva 크레파스 배경. 테이블의 s는 그림 속 의자 위치(테이블 중심 기준), ly는 이름표, by는 인원 배지 위치
   const ROOMS = {
-    street: { name: '오메추리 먹자골목', w: 420, h: 832, ch: 'omechu-street-v1', spawn: [215, 790], bg: '/images/pocha/street.jpg', tables: [] },
+    street: { name: '오메추리 마을', w: 420, h: 832, ch: 'omechu-street-v1', spawn: [215, 790], bg: '/images/pocha/street.jpg', tables: [] },
     pocha: { name: '오메추리 포차', kind: '포장마차', w: 720, h: 900, ch: 'omechu-pocha-v1', spawn: [200, 770], exit: [180, 830], bg: '/images/pocha/pocha.jpg', lights: [[50, 115, 110], [650, 60, 100], [700, 170, 100], [15, 330, 100]],
       tags: ['🍺 술안주', '🌙 야식'], vote: '안주', door: [215, 172], front: { x: 120, y: 0, w: 190, h: 150 },
       tables: [
@@ -674,7 +674,7 @@
       const sign = (id) => { const r = shopRect(id), cx = r.x + r.w / 2, y = r.y + r.h / 2; const tw = ROOMS[id].name.length * 13 + 20;
         return `<g class="pc-shop"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="transparent"/><rect x="${cx - tw / 2}" y="${y - 15}" width="${tw}" height="30" rx="15" fill="rgba(25,16,30,.72)" stroke="rgba(255,215,160,.55)"/><text x="${cx}" y="${y + 5}" class="pc-sign2" style="font-size:13px">${ROOMS[id].name}</text></g>`; };
       return `<svg class="pc-map" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><image href="${ROOMS.street.bg}" width="${w}" height="${h}" preserveAspectRatio="none"/>${SHOPS.map(sign).join('')}
-        <g transform="translate(215 ${h - 18})"><rect x="-78" y="-16" width="156" height="30" rx="10" fill="#c8102e"/><text x="0" y="5" class="pc-sign2">오메추리 먹자골목</text></g></svg>`;
+        <g transform="translate(215 ${h - 18})"><rect x="-78" y="-16" width="156" height="30" rx="10" fill="#c8102e"/><text x="0" y="5" class="pc-sign2">오메추리 마을</text></g></svg>`;
     }
     const front = (id) => {
       const r = shopRect(id), R2 = ROOMS[id], cx = r.x + r.w / 2;
@@ -703,7 +703,7 @@
       <path d="M210 290v${h - 330}" stroke="#3a3249" stroke-width="3" stroke-dasharray="14 12"/>
       ${[330, 520, 640, 830].map((y, i) => `<circle class="pc-bulb" style="animation-delay:${(i % 3) * .8}s" cx="${i % 2 ? 252 : 168}" cy="${y}" r="5" fill="#ffd36b"/><circle cx="${i % 2 ? 252 : 168}" cy="${y}" r="56" fill="url(#pcGlowG)"/>`).join('')}
       ${SHOPS.map(front).join('')}
-      <g transform="translate(210 ${h - 22})"><rect x="-78" y="-18" width="156" height="32" rx="10" fill="#c8102e"/><text x="0" y="5" class="pc-sign2">오메추리 먹자골목</text></g>
+      <g transform="translate(210 ${h - 22})"><rect x="-78" y="-18" width="156" height="32" rx="10" fill="#c8102e"/><text x="0" y="5" class="pc-sign2">오메추리 마을</text></g>
     </svg>`;
   }
 
@@ -721,7 +721,7 @@
           <div class="pc-sizer" id="pc-sizer"><div class="pc-world" id="pc-world" style="width:${R.w}px;height:${R.h}px">${room === 'street' ? streetSVG() : roomSVG()}<div id="pc-doors"></div><div id="pc-dishes"></div><div id="pc-people"></div></div></div>
         <canvas class="pc-raincv" id="pc-raincv"></canvas><div class="pc-rainmood"></div></div></div>
         <div class="pc-emobar">${EMOTES.map(e => `<button aria-label="감정 표현 ${e}" onclick="Pocha.emote('${e}')">${e}</button>`).join('')}</div>
-        <div class="pc-hint" id="pc-hint"></div><div class="pc-ver">먹자골목 ${BUILD} · <a href="#" onclick="Pocha.toggle3d();return false" style="color:#ffb37a;font-weight:700;text-decoration:none">3D로 보기</a></div>
+        <div class="pc-hint" id="pc-hint"></div><div class="pc-ver">오메추리 마을 ${BUILD} · <a href="#" onclick="Pocha.toggle3d();return false" style="color:#ffb37a;font-weight:700;text-decoration:none">3D로 보기</a></div>
       </div>
       <div class="pc-body" id="pc-panel"></div>`;
     const world = document.getElementById('pc-world');
