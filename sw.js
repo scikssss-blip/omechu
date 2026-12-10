@@ -1,5 +1,5 @@
 // 오메추리 서비스 워커 — 앱 화면만 캐시하고, Supabase 등 외부 요청은 건드리지 않음
-const CACHE = 'omechu-v71';
+const CACHE = 'omechu-v72';
 const SHELL = ['/', '/index.html', '/manifest.json', '/icon-192.png', '/icon-512.png', '/pocha.js', '/vs.js', '/streak.js', '/pocha-chars.js', '/pocha.css', '/tap-sound.js', '/menu-lite.js'];
 
 self.addEventListener('install', e => {

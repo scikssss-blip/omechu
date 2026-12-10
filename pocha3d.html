@@ -455,47 +455,62 @@ function roofSign(name, bg, fg, x, y, z, faceY) {
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: fg, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.set(5.5, 2.4, 1); g.add(glow);
 }
 
+const flies = [];
+const OUTT = [[-2.45, -21.9], [-2.45, -24.3], [3.05, -21.9], [3.05, -24.3]];
+const PZ = -28.2;                                    // 포차 천막 (음식점 거리에서 한 칸 떨어진 시골길 끝)
+DOOR3.pocha = { x: 0.3, z: PZ + 4.0 };
 function buildStreet() {
-  const road = add(new THREE.PlaneGeometry(9.4, 48), mat(crayon('#a8987e', ['#c4b59a', '#8a7a62', '#d6c8ae'], { grid: '#7a6a52', gs: 64, gw: 5, rep: [5, 24] })), 0.3, 0.012, 3); road.rotation.x = -Math.PI / 2;
+  // 흙길: 음식점 거리부터 포차까지 길게
+  const road = add(new THREE.PlaneGeometry(8.8, 64), mat(crayon('#b8946a', ['#cfae82', '#9a7650', '#d8c09a', '#8a6a46'], { n: 900, rep: [4, 26] })), 0.3, 0.012, -4.5); road.rotation.x = -Math.PI / 2;
   const lit = winLit, litB = winLitB;
-  // 가게 건물: 나라별 전통 건물 (한옥 / 일본 마치야 / 중국 누각 / 유럽 비스트로)
   for (const id of Object.keys(SHOPZ)) shopFront(id, SHOPZ[id].side, FRONT[SHOPZ[id].side], DOOR3[id].z, lit);
-  // 마을 집: 파스텔 벽, 세모 지붕, 창문, 꽃 화분
-  const HOUSE = [['#f6e3c4', '#c8573e'], ['#e3eef0', '#3f6f8f'], ['#f3d9d6', '#7a4a3a'], ['#eef0d6', '#4f7a3a'], ['#f6ead0', '#a8522e'], ['#e6e0f0', '#5a4f8a']];
-  [[-1, 2.8, 6.6, 3.4], [1, 3.1, 6.4, 4.4], [-1, 18.2, 7.4, 4.2], [1, 18.2, 7.4, 3.4], [-1, -11.5, 5.2, 4.2], [1, -11, 5.4, 3.6]].forEach(([sd, z, len, h], n) => {
-    const [wc, rc] = HOUSE[n % HOUSE.length], fx = FRONT[sd] + (z < -9 ? sd * 1.6 : 0), cx = fx + sd * 3.4;
-    const wall = mat(crayon(wc, ['#ffffff', wc, '#d8ccb4'], { n: 300 })), roofM = tileTex(rc, '#2a1d16');
-    add(box(6.8, h, len), wall, cx, h / 2, z);
-    const r = add(roofGeo(len + 1.0, 7.4, 1.9, 0.1, 1), roofM, cx, h, z); r.rotation.y = Math.PI / 2;
-    add(box(0.1, 1.9, 1.0), M.wood, fx - sd * 0.04, 0.95, z);                                                         // 문
-    for (const dz of [-len / 3.2, len / 3.2]) { add(box(0.08, 0.95, 1.1), sd < 0 ? lit : litB, fx - sd * 0.04, 1.75, z + dz); add(box(0.12, 0.08, 1.25), M.white, fx - sd * 0.08, 2.26, z + dz); add(box(0.12, 0.08, 1.25), M.white, fx - sd * 0.08, 1.24, z + dz);
-      add(box(0.32, 0.22, 1.2), M.wood, fx - sd * 0.2, 1.1, z + dz); for (let k = -0.4; k <= 0.41; k += 0.4) ball(0.12, (k + n) % 0.8 ? M.red : M.yellow, fx - sd * 0.22, 1.3, z + dz + k, scene, 1); }
+  const straw = mat(crayon('#c9a556', ['#e0c47a', '#9a7a34', '#f0d890'], { dir: 0.3, n: 900 }));
+  const rock = mat(crayon('#8a8478', ['#a8a294', '#5e584e', '#c4beb0'], { n: 600 }));
+  const mud = mat(crayon('#e6d6b4', ['#f4e8cc', '#c8b48c'], { n: 400 }));
+  // 시골집: 흙벽 + 초가지붕(둥근 짚) 또는 기와, 툇마루, 창호
+  [[-1, 2.8, 6.6, 3.0, 'straw'], [1, 3.1, 6.4, 3.0, 'tile'], [-1, 18.2, 7.4, 3.0, 'tile'], [1, 18.2, 7.4, 3.0, 'straw'], [-1, -11.5, 5.2, 2.8, 'straw'], [1, -11, 5.4, 2.8, 'tile']].forEach(([sd, z, len, h, kind], n) => {
+    const fx = FRONT[sd] + (z < -9 ? sd * 1.6 : 0) + sd * 1.2, cx = fx + sd * 3.0;
+    add(box(6.0, h, len), mud, cx, h / 2, z); add(box(6.2, 0.35, len + 0.2), rock, cx, 0.17, z);
+    for (const dz of [-len / 2 + 0.2, len / 2 - 0.2]) add(box(0.22, h, 0.22), M.wood, fx - sd * 0.02, h / 2, z + dz);
+    add(box(0.22, 0.2, len), M.wood, fx - sd * 0.02, h - 0.1, z);
+    if (kind === 'straw') { const r = add(roofGeo(len + 1.4, 7.2, 1.5, 0, 0.55, 0.5), straw, cx, h - 0.1, z); r.rotation.y = Math.PI / 2; }
+    else { const r = add(roofGeo(len + 1.6, 7.6, 1.6, 0.45, 1.35), tileTex('#4a4f58', '#2a2e34'), cx, h, z); r.rotation.y = Math.PI / 2; }
+    add(box(1.0, 0.35, len - 0.6), M.woodL, fx - sd * 0.5, 0.45, z);                                                  // 툇마루
+    for (const dz of [-len / 4, len / 4]) add(box(0.06, 1.4, 1.3), WALLS.hanji(false), fx - sd * 0.03, 1.55, z + dz); // 창호
+    add(cyl(0.3, 0.45, 12, 0.38), M.brown, fx - sd * 0.9, 0.23, z + len / 2 - 0.5); ball(0.32, M.brown, fx - sd * 0.9, 0.62, z + len / 2 - 0.5, scene, 1.0);    // 장독
+    add(cyl(0.22, 0.32, 12, 0.28), M.brown, fx - sd * 1.4, 0.16, z + len / 2 - 0.9);
   });
-  // 길가 나무와 멀리 보이는 숲
-  for (const [x, z, sc] of [[-12.5, 20, 1.3], [13, 16, 1.5], [-13, 9, 1.2], [13.5, 7, 1.1], [-12.8, -1, 1.5], [13.2, -3, 1.3], [-12, -8, 1.1], [12.8, -9.5, 1.4], [-16, 14, 1.6], [17, 1, 1.7], [-16.5, 4, 1.4], [16.5, 12, 1.3], [0.3, -26, 2.2], [-5, -24, 1.6], [6, -23, 1.8]]) {
+  // 길가 돌담 (집 앞, 가게 사이)
+  const wall = (x, z0, z1) => { for (let z = z0; z < z1; z += 0.62) { const w = 0.5 + Math.random() * 0.2; add(box(0.55, 0.42, w), rock, x, 0.21, z); add(box(0.5, 0.36, w * 0.9), rock, x + (Math.random() - 0.5) * 0.06, 0.6, z + 0.3); } };
+  wall(-4.3, -0.6, 6.0); wall(4.9, -0.6, 6.0); wall(-4.3, 14.4, 21.0); wall(4.9, 14.4, 21.0); wall(-4.3, -14.5, -7.6); wall(4.9, -14.5, -7.6);
+  // 논밭: 포차 가는 시골길 양옆 (모내기한 줄)
+  const paddy = mat(crayon('#8fb85a', ['#a8cc6e', '#6e9a3e', '#c4d88a'], { grid: '#6a8a3a', gs: 32, gw: 3, n: 500, rep: [8, 8] })), gold = mat(crayon('#d8b45a', ['#ecd080', '#b08a34'], { grid: '#a88a3a', gs: 32, gw: 3, n: 500, rep: [8, 8] }));
+  for (const [x, z, w, d, m] of [[-9.5, -18.5, 10, 9, paddy], [10.2, -17.5, 10, 9, gold], [-9.5, -28, 10, 8, gold], [10.2, -27.5, 10, 8, paddy], [-15, 6, 9, 22, paddy], [16, 9, 9, 22, gold]]) {
+    const f = add(new THREE.PlaneGeometry(w, d), m, x, 0.02, z); f.rotation.x = -Math.PI / 2;
+    for (const sx of [-1, 1]) add(box(0.25, 0.18, d), M.brown, x + sx * w / 2, 0.09, z); for (const sz of [-1, 1]) add(box(w, 0.18, 0.25), M.brown, x, 0.09, z + sz * d / 2); }
+  for (const [x, z] of [[-6.4, -19.4], [-7.5, -20.2], [7.4, -20.6], [8.6, -19.4], [-7, -26.5]]) { add(cyl(0.05, 1.3, 10, 0.75), straw, x, 0.65, z); ball(0.18, straw, x, 1.32, z, scene, 1); }   // 볏짚 더미
+  // 감나무 (주황 감), 정자나무 + 평상
+  const persim = mat(crayon('#f07a1a', ['#ff9a3a', '#c85a0a'], { n: 200 }));
+  for (const [x, z, sc] of [[-12.5, -6, 1.2], [12.6, -6, 1.1], [-6.6, -16.4, 1.0], [6.8, -15.8, 1.0], [-6.4, -23.0, 1.1]]) {
+    add(cyl(0.2 * sc, 1.8 * sc, 8, 0.14 * sc), M.wood, x, 0.9 * sc, z); ball(1.0 * sc, M.leaf, x, 2.3 * sc, z, scene, 1.1); ball(0.7 * sc, M.leaf, x + 0.6 * sc, 1.9 * sc, z + 0.3, scene, 1.1);
+    for (let k = 0; k < 7; k++) ball(0.12, persim, x + Math.cos(k * 0.9) * 0.85 * sc, (1.9 + (k % 3) * 0.35) * sc, z + Math.sin(k * 0.9) * 0.85 * sc, scene, 1); }
+  add(cyl(0.55, 2.6, 10, 0.4), M.wood, -8.6, 1.3, 25.0); ball(2.4, M.leaf, -8.6, 3.6, 25.0, scene, 0.75); ball(1.6, M.leaf, -7.4, 3.2, 26.2, scene, 0.8);   // 정자나무
+  add(box(2.6, 0.12, 1.8), M.woodL, -6.6, 0.55, 23.6); for (const [dx, dz] of [[-1.15, -0.75], [1.15, -0.75], [-1.15, 0.75], [1.15, 0.75]]) add(box(0.1, 0.55, 0.1), M.wood, -6.6 + dx, 0.27, 23.6 + dz);  // 평상
+  // 멀리 산과 숲
+  const hill = mat(crayon('#5f8a46', ['#78a85a', '#476a32'], { n: 400 }));
+  for (const [x, z, r] of [[-30, -40, 16], [0, -48, 20], [30, -42, 15], [-38, 0, 14], [38, 6, 15], [-34, 30, 12], [34, 32, 13]]) { const h = add(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), hill, x, -2, z); h.scale.y = 0.5; }
+  for (const [x, z, sc] of [[-12.5, 21, 1.3], [13, 17, 1.4], [-13, -1, 1.4], [13.5, -3, 1.3], [-14, -34, 1.6], [12, -35, 1.7], [0.3, -38, 2.0], [-5, -36, 1.5], [6, -37, 1.6]]) {
     add(cyl(0.22 * sc, 1.6 * sc, 8, 0.16 * sc), M.wood, x, 0.8 * sc, z); ball(1.1 * sc, M.leaf, x, 2.1 * sc, z, scene, 1.15); ball(0.8 * sc, M.leaf, x + 0.6 * sc, 1.7 * sc, z + 0.3, scene, 1.1); }
-  for (const [x, z] of [[-3.75, 15.6], [4.35, 13.8], [-3.75, 7.6], [4.35, 0.2]]) { add(cyl(0.34, 0.5, 12, 0.42), M.wood, x, 0.25, z); ball(0.5, M.leaf, x, 0.85, z, scene, 1.1); for (const k of [-0.25, 0.2]) ball(0.12, k > 0 ? M.red : M.yellow, x + k, 1.2, z + 0.15, scene, 1); }
-  // 마을 입구 아치
-  for (const x of [-3.5, 4.1]) { add(box(0.36, 4.4, 0.36), M.wood, x, 2.2, 21.3); add(box(0.6, 0.3, 0.6), M.stone, x, 0.15, 21.3); }
-  add(box(8.4, 0.3, 0.5), M.wood, 0.3, 4.5, 21.3);
-  const arch = board(['오메추리 마을'], 4.6, 1.0, '#f6ecd6', '#7a3a1e'); arch.position.set(0.3, 3.85, 21.56); scene.add(arch);
-  const arch2 = board(['오메추리 마을'], 4.6, 1.0, '#f6ecd6', '#7a3a1e'); arch2.position.set(0.3, 3.85, 21.04); arch2.rotation.y = Math.PI; scene.add(arch2);
-  // 포차 앞 야외석: 주황 천막 지붕, 동그란 철판 테이블, 빨간 플라스틱 의자, 전구 줄
-  const tarp = add(new THREE.PlaneGeometry(9.8, 5.2), new THREE.MeshLambertMaterial({ color: '#f07a2a', side: THREE.DoubleSide, transparent: true, opacity: 0.82 }), 0.3, 3.15, -11.4); tarp.rotation.x = -Math.PI / 2 + 0.16; tarp.userData.keep = true;
-  for (const [x, z] of [[-4.5, -9.0], [5.1, -9.0]]) add(cyl(0.06, 2.95, 8), M.steel, x, 1.48, z);
-  for (let i = 0; i <= 14; i++) { const u = i / 14; add(new THREE.SphereGeometry(0.05, 8, 6), bulbMat, -4.5 + u * 9.6, 2.85 - Math.sin(u * Math.PI) * 0.35, -9.05); }
-  const stoolR = mat(crayon('#e0302a', ['#ff5a4a', '#a81c16'], { n: 300 })), stoolB = mat(crayon('#2f6fd0', ['#5a92e8', '#1c4c96'], { n: 300 }));
-  for (const [x, z] of [[-2.45, -9.9], [-2.45, -12.3], [3.05, -9.9], [3.05, -12.3]]) {
-    add(cyl(0.62, 0.05, 20), M.steel, x, 0.78, z); add(cyl(0.07, 0.76, 8), M.steel, x, 0.39, z); add(cyl(0.34, 0.04, 14), M.steel, x, 0.02, z);
-    add(cyl(0.28, 0.06, 16), M.cream, x - 0.15, 0.83, z - 0.1); add(cyl(0.22, 0.04, 16), M.tteok, x - 0.15, 0.87, z - 0.1);
-    for (const [bx, bz] of [[0.25, 0.15], [0.35, -0.12]]) { add(cyl(0.06, 0.34, 8), M.green, x + bx, 0.98, z + bz); add(cyl(0.025, 0.08, 6), M.green, x + bx, 1.19, z + bz); }
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4, sx = x + Math.cos(a) * 0.95, sz = z + Math.sin(a) * 0.95, m = k % 2 ? stoolB : stoolR;
-      add(cyl(0.24, 0.05, 14), m, sx, 0.46, sz); add(cyl(0.2, 0.44, 10, 0.24), m, sx, 0.22, sz); }
-  }
-  const out = board(['🏮 야외석'], 1.7, 0.5, '#2b1d14', '#ffd08a'); out.position.set(0.3, 2.55, -9.0); scene.add(out);
-  lantern(-4.3, 2.4, -10.4, '#ffb14a', 12); lantern(4.9, 2.4, -10.4, '#ffb14a', 0, false);
-  // 골목 끝 포장마차
-  const pz = -16.2; add(new THREE.PlaneGeometry(9.6, 3.4), WALLS.tent(false), 0.25, 1.7, pz - 2);
+  // 전봇대와 전깃줄 (시골길), 밤에 켜지는 가로등
+  const poles = [[-4.6, 16], [-4.6, 0.5], [-4.6, -9.5], [-4.6, -16], [-4.6, -22.5]];
+  for (const [x, z] of poles) { add(cyl(0.09, 5.2, 8), M.wood, x, 2.6, z); add(box(1.0, 0.08, 0.08), M.wood, x, 4.8, z); }
+  for (let i = 0; i < poles.length - 1; i++) { const [x0, z0] = poles[i], [, z1] = poles[i + 1]; for (let k = 0; k <= 12; k++) { const u = k / 12; add(new THREE.SphereGeometry(0.022, 5, 4), M.dark, x0 + 0.4, 4.75 - Math.sin(u * Math.PI) * 0.45, z0 + (z1 - z0) * u); } }
+  for (const [x, z] of [[-4.6, -9.5], [-4.6, -16], [-4.6, -22.5]]) lantern(x + 0.5, 4.2, z, '#ffd890', 11);
+  // 마을 입구: 표지석과 장승
+  add(box(2.6, 1.3, 0.9), rock, -5.6, 0.65, 22.9); const stoneSign = board(['오메추리 마을'], 2.3, 0.7, '#8a8478', '#2a1d16'); stoneSign.position.set(-5.6, 0.75, 23.37); scene.add(stoneSign);
+  for (const [x, c] of [[-3.9, M.red], [4.5, M.blue]]) { add(cyl(0.3, 2.6, 10), M.woodL, x, 1.3, 21.4); ball(0.42, M.woodL, x, 2.75, 21.4, scene, 1.15); add(box(0.5, 0.12, 0.05), c, x, 2.95, 21.72); add(box(0.08, 1.2, 0.05), M.dark, x, 1.6, 21.72); }
+  // 포차: 시골길 끝 천막
+  const pz = PZ; add(new THREE.PlaneGeometry(9.6, 3.4), WALLS.tent(false), 0.25, 1.7, pz - 2);
   for (const sx of [-1, 1]) { const w = add(new THREE.PlaneGeometry(4, 3.4), WALLS.tent(false), 0.25 + sx * 4.8, 1.7, pz); w.rotation.y = Math.PI / 2; add(cyl(0.08, 3.6, 8), M.steel, 0.25 + sx * 4.8, 1.8, pz + 2); }
   add(box(10, 0.2, 4.4), M.red, 0.25, 3.5, pz); add(box(6, 1.0, 0.9), M.wood, 0.25, 0.5, pz - 0.6); add(box(6.3, 0.1, 1.2), M.wood, 0.25, 1.05, pz - 0.6);
   for (const x of [-2, -0.6, 0.9, 2.4]) { add(cyl(0.3, 0.07, 18), M.dark, x, 0.5, pz + 0.6); add(cyl(0.2, 0.5, 8, 0.1), M.dark, x, 0.25, pz + 0.6); }
@@ -504,12 +519,24 @@ function buildStreet() {
   roofSign('오메추리 포차', '#c8102e', '#fff3d6', 0.25, 4.15, pz - 0.4, 0);
   VSPOS.pocha = new THREE.Vector3(0.25, 4.95, pz + 2.2);
   lantern(-3.6, 2.7, pz + 2.1, '#ffb14a', 14); lantern(4.1, 2.7, pz + 2.1, '#ffb14a', 14);
-  // 입구 문, 전구 줄, 가로등, 물웅덩이
-  const gate = board(['오메추리 마을'], 6.4, 1.2, '#c8102e', '#fff3d6'); gate.rotation.x = -Math.PI / 2; gate.position.set(0.3, 0.03, 21.6); scene.add(gate);      // 입구 바닥 간판
-  for (let k = 0; k < 3; k++) { const z = -11 + k * 3.8, flip = k % 2 ? 1 : -1; for (let i = 0; i <= 10; i++) { const u = i / 10; add(new THREE.SphereGeometry(0.045, 8, 6), bulbMat, 0.3 + flip * (-4.2 + u * 8.4), 4.3 - Math.sin(u * Math.PI) * 0.6, z + u * 3.8); } }
-  for (const [x, z] of [[-3.7, -8.8], [4.3, 3.2], [-3.7, 6.2], [4.3, 15.5], [-3.7, 17]]) { add(cyl(0.07, 3.4, 8), M.dark, x, 1.7, z); lantern(x + (x < 0 ? 0.4 : -0.4), 3.0, z, '#ffe0a8', 11); }
-  for (const [x, z, r] of [[-0.8, -8, 0.9], [2.4, -6.6, 0.7]]) { const pd = add(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color: '#8fa8ff', transparent: true, opacity: 0.16, depthWrite: false }), x, 0.02, z); pd.rotation.x = -Math.PI / 2; pd.scale.y = 0.7; }
-  for (const [x, z, m] of [[-3.5, 1.0, M.blue], [4.1, 7.2, M.green], [-3.5, 14.8, M.yellow]]) { add(box(0.7, 0.45, 0.7), m, x, 0.23, z); add(box(0.7, 0.45, 0.7), m, x, 0.7, z); }
+  // 포차 앞 야외석: 주황 천막 지붕, 동그란 철판 테이블, 빨강·파랑 플라스틱 의자, 전구 줄
+  const oz = pz + 4.8;
+  const tarp = add(new THREE.PlaneGeometry(9.8, 5.2), new THREE.MeshLambertMaterial({ color: '#f07a2a', side: THREE.DoubleSide, transparent: true, opacity: 0.82 }), 0.3, 3.15, oz); tarp.rotation.x = -Math.PI / 2 + 0.16; tarp.userData.keep = true;
+  for (const x of [-4.5, 5.1]) add(cyl(0.06, 2.95, 8), M.steel, x, 1.48, oz + 2.4);
+  for (let k = 0; k < 3; k++) { const z = oz + 2.4 - k * 2.2; for (let i = 0; i <= 14; i++) { const u = i / 14; add(new THREE.SphereGeometry(0.05, 8, 6), bulbMat, -4.5 + u * 9.6, 2.85 - Math.sin(u * Math.PI) * 0.35, z); } }
+  const stoolR = mat(crayon('#e0302a', ['#ff5a4a', '#a81c16'], { n: 300 })), stoolB = mat(crayon('#2f6fd0', ['#5a92e8', '#1c4c96'], { n: 300 }));
+  for (const [x, z] of OUTT) {
+    add(cyl(0.62, 0.05, 20), M.steel, x, 0.78, z); add(cyl(0.07, 0.76, 8), M.steel, x, 0.39, z); add(cyl(0.34, 0.04, 14), M.steel, x, 0.02, z);
+    add(cyl(0.28, 0.06, 16), M.cream, x - 0.15, 0.83, z - 0.1); add(cyl(0.22, 0.04, 16), M.tteok, x - 0.15, 0.87, z - 0.1);
+    for (const [bx, bz] of [[0.25, 0.15], [0.35, -0.12]]) { add(cyl(0.06, 0.34, 8), M.green, x + bx, 0.98, z + bz); add(cyl(0.025, 0.08, 6), M.green, x + bx, 1.19, z + bz); }
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4, sx = x + Math.cos(a) * 0.95, sz = z + Math.sin(a) * 0.95, m = k % 2 ? stoolB : stoolR;
+      add(cyl(0.24, 0.05, 14), m, sx, 0.46, sz); add(cyl(0.2, 0.44, 10, 0.24), m, sx, 0.22, sz); }
+  }
+  const outB = board(['🏮 야외석'], 1.7, 0.5, '#2b1d14', '#ffd08a'); outB.position.set(0.3, 2.55, oz + 2.4); scene.add(outB);
+  lantern(-4.3, 2.4, oz + 1.0, '#ffb14a', 12); lantern(4.9, 2.4, oz + 1.0, '#ffb14a', 0, false);
+  for (const [x, z, r] of [[-0.8, pz + 8, 0.9], [2.4, pz + 9.5, 0.7]]) { const pd = add(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color: '#8fa8ff', transparent: true, opacity: 0.16, depthWrite: false }), x, 0.02, z); pd.rotation.x = -Math.PI / 2; pd.scale.y = 0.7; }
+  // 반딧불: 어두워지는 시골길에서 깜빡임
+  for (let i = 0; i < 26; i++) { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#d8ff7a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); f.scale.set(0.35, 0.35, 1); f.position.set((Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 6), 0.6 + Math.random() * 1.6, -13 - Math.random() * 13); f.userData.ph = Math.random() * 10; f.userData.b = f.position.clone(); scene.add(f); flies.push(f); }
 }
 if (STREET) buildStreet(); else buildRoom();
 // 성능: 같은 재료로 된 고정 물건을 한 덩어리로 합쳐 그리는 횟수를 크게 줄임 (휴대폰에서 버벅임 원인)
@@ -640,7 +667,7 @@ let ownerT = owners.length && setTimeout(function chat() { const o = owners[Math
 // ═══ 천막 밖 비 ═══
 const RN = STREET ? 800 : 550, rainPos = new Float32Array(RN * 6), rainV = new Float32Array(RN);
 function rainReset(i, top) {
-  let x, z; do { x = (Math.random() - 0.5) * 46; z = (Math.random() - 0.5) * 42; } while (!STREET && Math.abs(x) < HW + 0.2 && z > -HD - 0.2 && z < HD + 0.2);
+  let x, z; do { x = (Math.random() - 0.5) * 46; z = STREET ? -38 + Math.random() * 60 : (Math.random() - 0.5) * 42; } while (!STREET && Math.abs(x) < HW + 0.2 && z > -HD - 0.2 && z < HD + 0.2);
   const y = top ? 9 + Math.random() * 3 : Math.random() * 12; rainPos.set([x, y, z, x + 0.05, y + 0.45, z], i * 6); rainV[i] = 9 + Math.random() * 5;
 }
 for (let i = 0; i < RN; i++) rainReset(i, false);
@@ -658,7 +685,7 @@ function applyNight(k) {
   winLit.color.copy(DAY.win).lerp(NIGHT.win, k); winLitB.color.copy(DAY.winB).lerp(NIGHT.winB, k); bulbMat.color.copy(DAY.bulb).lerp(NIGHT.bulb, k);
   rainMat.opacity = 0.32 * Math.max(0, k * 1.4 - 0.4);
 }
-const nightTarget = () => STREET ? Math.min(1, Math.max(0, (-5.2 - me.g.position.z) / 6)) : TH.indoor ? 0 : 1;
+const nightTarget = () => STREET ? Math.min(1, Math.max(0, (-6 - me.g.position.z) / 15)) : TH.indoor ? 0 : 1;
 
 // ═══ 접속 (Supabase Realtime) ═══
 // 가게 채널: 누가 어디 있는지 + "말하는 중" 표시만 오감. 대화 내용은 테이블 채널로만 보내서 같은 테이블 사람만 받음.
@@ -683,7 +710,7 @@ function safe(p) {
   const s = t !== null && Number.isInteger(p.s) && p.s >= 0 && p.s < tables[t].cap ? p.s : null;
   const num = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
   return { nick: String(p.nick ?? '손님').slice(0, 12) || '손님', kind: FoodChars.BY[p.kind] ? p.kind : 'onigiri', face: FACE_KEYS.includes(p.face) ? p.face : 'smile', acc: ACC_KEYS.includes(p.acc) ? p.acc : 'none', fx: Object.prototype.hasOwnProperty.call(FX, p.fx) ? p.fx : 'none',
-    j: num(p.j, 0, 9e15, 0), tb: typeof p.tb === 'string' && /^[a-z0-9]{1,12}$/.test(p.tb) ? p.tb : '', t: s === null ? null : t, s, x: STREET ? num(p.x, -3.4, 4.0, 0.25) : num(p.x, -HW + 0.6, HW - 0.6, 0), z: STREET ? num(p.z, -12.8, 20.4, 18) : num(p.z, -3.9, HD + 4, HD - 1), at: num(p.at, 0, 9e15, 0) };
+    j: num(p.j, 0, 9e15, 0), tb: typeof p.tb === 'string' && /^[a-z0-9]{1,12}$/.test(p.tb) ? p.tb : '', t: s === null ? null : t, s, x: STREET ? num(p.x, -3.4, 4.0, 0.25) : num(p.x, -HW + 0.6, HW - 0.6, 0), z: STREET ? num(p.z, -24.8, 20.4, 18) : num(p.z, -3.9, HD + 4, HD - 1), at: num(p.at, 0, 9e15, 0) };
 }
 // ── 골목: 골목 채널 하나로 위치·가게별 인원수를 주고받음 (2D 골목과 같은 채널·같은 좌표) ──
 let shopCount = {}, lobbyTotal = 0, goDoor = null;
@@ -1179,11 +1206,11 @@ function tap(cx, cy) {
   if (!ray.ray.intersectPlane(plane, hit)) return; const x = hit.x, z = hit.z;
   if (STREET) {
     let shop = null;
-    if (z < -9.2 && z > -13.0 && x > -3.6 && x < 4.2 && Math.abs(x - 0.3) > 1.1) { walkToShop('pocha', true); return; }   // 야외석 → 포차로 들어가 바로 앉기
-    if (z < -12.9 && Math.abs(x - 0.25) < 5.2) shop = 'pocha';
+    if (z < -21.2 && z > -25.0 && x > -3.6 && x < 4.2 && Math.abs(x - 0.3) > 1.1) { walkToShop('pocha', true); return; }   // 야외석 → 포차로 들어가 바로 앉기
+    if (z < -24.9 && Math.abs(x - 0.25) < 5.2) shop = 'pocha';
     else for (const id of Object.keys(SHOPZ)) { const sd = SHOPZ[id].side; if ((sd < 0 ? x < -3.3 : x > 3.9) && Math.abs(z - DOOR3[id].z) < 3.9) shop = id; }
     if (shop) { walkToShop(shop); return; }
-    goDoor = null; me.target = { x: Math.min(3.9, Math.max(-3.3, x)), z: Math.min(20.3, Math.max(-12.7, z)) }; sendMove(); return;
+    goDoor = null; me.target = { x: Math.min(3.9, Math.max(-3.3, x)), z: Math.min(20.3, Math.max(-24.7, z)) }; sendMove(); return;
   }
   const t = tableAt(x, z);
   if (t !== null) {                                    // 테이블·의자 근처 → 누른 곳에서 가장 가까운 빈자리에 바로 앉기
@@ -1207,8 +1234,7 @@ let goSit = false;
 function walkToShop(id, sitNow) { const d = DOOR3[id]; goDoor = id; goSit = !!sitNow; me.target = { x: d.x, z: d.z }; sendMove(); toast(sitNow ? '야외석에 앉으러 가는 중…' : `${THEMES[id].name}(으)로 가는 중…`); }
 function goOut() { if (me.t !== null) stand(); goDoor = '__out'; me.target = { x: 0, z: HD + 1.1 }; sendMove(); toast('밖으로 나가는 중…'); }
 function enterShop(id, sitNow) { if (id === '__out') { location.href = `pocha3d.html?room=street&from=${RID}`; return; } location.href = `pocha3d.html?room=${id}${sitNow || goSit ? '&sit=1' : ''}`; }
-const OUTT = [[-2.45, -9.9], [-2.45, -12.3], [3.05, -9.9], [3.05, -12.3]];
-function avoid(p) { if (STREET) { p.x = Math.min(4.0, Math.max(-3.4, p.x)); p.z = Math.min(20.4, Math.max(-12.8, p.z)); for (const [tx, tz] of OUTT) { const dx = p.x - tx, dz = p.z - tz, d = Math.hypot(dx, dz); if (d < 1.35 && d > 0.001) { p.x = tx + dx / d * 1.35; p.z = tz + dz / d * 1.35; } } return; } for (const tb of tables) { if (tb.bar || tb.solo) continue; const dx = p.x - tb.x, dz = p.z - tb.z, d = Math.hypot(dx, dz), min = 1.55; if (d < min && d > 0.001) { p.x = tb.x + dx / d * min; p.z = tb.z + dz / d * min; } } p.z = Math.max(-3.9, p.z); p.x = Math.min(HW - 2.3, Math.max(-HW + 0.6, p.x)); }
+function avoid(p) { if (STREET) { p.x = Math.min(4.0, Math.max(-3.4, p.x)); p.z = Math.min(20.4, Math.max(-24.8, p.z)); for (const [tx, tz] of OUTT) { const dx = p.x - tx, dz = p.z - tz, d = Math.hypot(dx, dz); if (d < 1.35 && d > 0.001) { p.x = tx + dx / d * 1.35; p.z = tz + dz / d * 1.35; } } return; } for (const tb of tables) { if (tb.bar || tb.solo) continue; const dx = p.x - tb.x, dz = p.z - tb.z, d = Math.hypot(dx, dz), min = 1.55; if (d < min && d > 0.001) { p.x = tb.x + dx / d * min; p.z = tb.z + dz / d * min; } } p.z = Math.max(-3.9, p.z); p.x = Math.min(HW - 2.3, Math.max(-HW + 0.6, p.x)); }
 
 // ═══ 매 프레임 ═══
 let last = performance.now();
@@ -1226,6 +1252,7 @@ function frame(now) {
   cam.tx += (me.g.position.x * 0.8 - cam.tx) * Math.min(1, dt * 3); cam.tz += ((me.g.position.z * 0.75 + 0.3) - cam.tz) * Math.min(1, dt * 3);
   { const k = nightTarget(); applyNight(nightK < 0 ? k : nightK + (k - nightK) * Math.min(1, dt * 2.2)); }
   const lampK = TH.indoor && !STREET ? 0.75 : 0.2 + 0.8 * nightK;
+  for (const f of flies) { const q = f.userData; f.position.set(q.b.x + Math.sin(T * 0.5 + q.ph) * 0.8, q.b.y + Math.sin(T * 0.9 + q.ph * 2) * 0.35, q.b.z + Math.cos(T * 0.4 + q.ph) * 0.8); f.material.opacity = nightK * (0.35 + 0.65 * Math.max(0, Math.sin(T * 2.2 + q.ph * 3))); }
   for (const l of lanterns) { const f = (0.88 + Math.sin(T * 5.3 + l.ph) * 0.06 + Math.sin(T * 13.1 + l.ph * 2) * 0.04) * lampK; if (l.L) l.L.intensity = l.base * f; l.glow.material.opacity = 0.5 * f; if (!l.L && l.base === 1) l.glow.material.opacity = 0.35 + Math.abs(Math.sin(T * 9 + l.ph)) * 0.4; }
   for (const s of steams) { const k = (T * 0.35 + s.ph) % 1; s.s.position.set(s.x + Math.sin(k * 6 + s.ph * 9) * 0.15, s.y + k * 1.5, s.z); const sc = 0.5 + k * 1.1; s.s.scale.set(sc, sc, 1); s.s.material.opacity = Math.sin(k * Math.PI) * 0.22; }
   for (let i = 0; i < RN; i++) { const o = i * 6; rainPos[o + 1] -= rainV[i] * dt; rainPos[o + 4] -= rainV[i] * dt; if (rainPos[o + 4] < 0) rainReset(i, true); }

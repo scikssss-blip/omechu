@@ -6831,23 +6831,50 @@ function actMark() {
 // 앱을 열 때: 하루 이틀 비었으면 쉬어가기로 메움
 setTimeout(() => { try { if (!window.Streak) return; const u = Streak.heal(); if (u) showToast(`쉬어가기 ${u}개를 써서 ${Streak.count()}일 연속이 이어졌어요 🧊`); } catch (e) {} }, 2500);
 
-// ── 어제의 VS 결과 카드 (홈 맨 위). 하루 한 번, 닫으면 그날은 안 보임 ──
+// ── 어제 결과 팝업: 내가 투표한 것만 (마을 VS · 오늘의 투표 · 메뉴 배틀). 하루 한 번 ──
 const VS_SHORT = (id) => (window.VS ? VS.NAMES[id] : id).replace('오메추리 ', '');
-function yvsList() { return ((window.VS && VS.data && VS.data.shops) || []).filter(v => v.y && (v.y.va + v.y.vb) > 0).sort((a, b) => (b.y.va + b.y.vb) - (a.y.va + a.y.vb)); }
-function renderYesterdayVS() {
-  const el = document.getElementById('yvs'); if (!el) return;
-  const list = yvsList();
-  if (!list.length || localStorage.getItem('wmjYvsClosed') === todayKey()) { el.style.display = 'none'; return; }
-  const rows = list.slice(0, 3).map(v => {
-    const y = v.y, t = y.va + y.vb, pa = Math.round(y.va / t * 100), win = y.va === y.vb ? '' : (y.va > y.vb ? 'A' : 'B');
-    const mine = y.my ? (win === '' ? ' · 무승부' : y.my === win ? ' · 내 편 승 🎉' : ' · 내 편 패') : '';
-    return `<div class="yvs-row"><div class="yvs-t"><span>${escHtml(VS_SHORT(v.shop))}</span>${y.hint ? `<em>${escHtml(y.hint)}</em>` : ''}</div>
-      <div class="yvs-l"><b class="${win === 'A' ? 'w' : ''}">${escHtml(y.a)} ${pa}%</b><b class="${win === 'B' ? 'w' : ''}">${100 - pa}% ${escHtml(y.b)}</b></div>
-      <div class="yvs-bar"><i style="width:${pa}%"></i></div><div class="yvs-n">${t}명 참여${mine}</div></div>`;
-  }).join('');
-  el.innerHTML = `<div class="dq-h"><b>어제의 VS 결과</b><button class="yvs-x" onclick="localStorage.setItem('wmjYvsClosed', todayKey());renderYesterdayVS()" aria-label="닫기">✕</button></div>${rows}
-    <div class="yvs-btns"><button onclick="shareYesterdayVS()">${ic('send')}결과 이미지 공유</button><button class="primary" onclick="showPage('pocha')">오늘 VS 하러 가기</button></div>`;
-  el.style.display = '';
+function yvsList() { return ((window.VS && VS.data && VS.data.shops) || []).filter(v => v.y && v.y.my && (v.y.va + v.y.vb) > 0).sort((a, b) => (b.y.va + b.y.vb) - (a.y.va + a.y.vb)); }
+function yRow(title, sub, a, b, na, nb, my) {      // my: 'A' | 'B' | null
+  const t = na + nb, pa = t ? Math.round(na / t * 100) : 50, win = na === nb ? '' : (na > nb ? 'A' : 'B');
+  const res = !my ? '' : win === '' ? ' · 무승부' : my === win ? ' · 내 편 승 🎉' : ' · 내 편 패';
+  return `<div class="yvs-row"><div class="yvs-t"><span>${escHtml(title)}</span>${sub ? `<em>${escHtml(sub)}</em>` : ''}</div>
+    <div class="yvs-l"><b class="${win === 'A' ? 'w' : ''}">${my === 'A' ? '✔ ' : ''}${escHtml(a)} ${pa}%</b><b class="${win === 'B' ? 'w' : ''}">${100 - pa}% ${escHtml(b)}${my === 'B' ? ' ✔' : ''}</b></div>
+    <div class="yvs-bar"><i style="width:${pa}%"></i></div><div class="yvs-n">${t}명 참여${res}</div></div>`;
+}
+async function yDailyQ() {          // 어제 '오늘의 투표'에 내가 투표했으면 결과
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), q = FOOD_QUESTIONS[seed % FOOD_QUESTIONS.length]; if (!q || q.opts.length < 2) return '';
+  const key = `wmjDailyQ_${d.getFullYear()}_${d.getMonth() + 1}_${d.getDate()}`;
+  const { counts, myVote } = await fetchDailyQVotes(key); if (myVote === null || myVote === undefined) return '';
+  return yRow('오늘의 투표', q.q, q.opts[0].label, q.opts[1].label, counts[0] || 0, counts[1] || 0, myVote === 0 ? 'A' : myVote === 1 ? 'B' : null);
+}
+async function yBattle() {          // 메뉴 배틀: 어제 끝난 라운드에서 내가 고른 대결
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  const rOf = (day) => day === 1 || day === 2 ? 0 : day === 3 || day === 4 ? 1 : day === 5 || day === 6 ? 2 : 3;
+  const yr = rOf(d.getDay()), tr = rOf(new Date().getDay()); if (tr === yr || tr < yr) return '';     // 라운드가 그대로이거나 새 주가 시작됐으면 넘김
+  await fetchBattleVotes(); const ms = computeRoundMenus(yr);
+  return ms.map((m, i) => { const v = getTournamentMatchVote(yr, i); return v.myVote ? yRow(`메뉴 배틀 ${ROUND_NAMES[yr]}`, '', m.a.name, m.b.name, v.a, v.b, v.myVote === 'a' ? 'A' : 'B') : ''; }).join('');
+}
+let yPopTried = false;
+function overlayOpen() { return [...document.querySelectorAll('body > *')].some(e => { if (e.id === 'ypop' || e.id === 'toast') return false; const cs = getComputedStyle(e); return cs.position === 'fixed' && cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.1 && e.offsetHeight > innerHeight * 0.5 && e.offsetWidth > innerWidth * 0.8; }); }
+async function renderYesterdayVS() {
+  const old = document.getElementById('yvs'); if (old) old.style.display = 'none';
+  if (yPopTried || localStorage.getItem('wmjYvsClosed') === todayKey() || !(window.VS && VS.data && VS.data.shops)) return;
+  yPopTried = true;
+  let rows = yvsList().map(v => yRow(`${VS_SHORT(v.shop)} VS`, v.y.hint, v.y.a, v.y.b, v.y.va, v.y.vb, v.y.my)).join('');
+  try { rows += await yDailyQ(); } catch (e) {}
+  try { rows += await yBattle(); } catch (e) {}
+  if (!rows) return;
+  let tries = 0; while (overlayOpen() && tries++ < 20) await new Promise(r => setTimeout(r, 3000));
+  if (overlayOpen()) return;
+  const el = document.createElement('div'); el.id = 'ypop'; el.className = 'modal-backdrop show';
+  const close = "localStorage.setItem('wmjYvsClosed', todayKey());document.getElementById('ypop').remove()";
+  el.setAttribute('onclick', close);
+  el.innerHTML = `<div class="modal-box" onclick="event.stopPropagation()" style="max-height:82vh;overflow:auto">
+    <div class="modal-header"><div class="modal-title">어제 내가 고른 결과</div><button class="modal-close" onclick="${close}" aria-label="닫기">✕</button></div>
+    ${rows}
+    <div class="yvs-btns">${yvsList().length ? `<button onclick="shareYesterdayVS()">${ic('send')}결과 이미지 공유</button>` : ''}<button class="primary" onclick="${close};showPage('pocha')">오늘 VS 하러 가기</button></div></div>`;
+  document.body.appendChild(el);
 }
 // 결과 이미지 (1080x1350, 인스타 세로) → 공유 창 또는 저장
 async function shareYesterdayVS() {
