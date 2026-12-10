@@ -6867,10 +6867,10 @@ async function renderYesterdayVS() {
   if (!rows) return;
   let tries = 0; while (overlayOpen() && tries++ < 20) await new Promise(r => setTimeout(r, 3000));
   if (overlayOpen()) return;
-  const el = document.createElement('div'); el.id = 'ypop'; el.className = 'modal-backdrop show';
+  const el = document.createElement('div'); el.id = 'ypop'; el.className = 'modal-backdrop show'; el.style.cssText = 'z-index:1000;align-items:center;padding:16px';
   const close = "localStorage.setItem('wmjYvsClosed', todayKey());document.getElementById('ypop').remove()";
   el.setAttribute('onclick', close);
-  el.innerHTML = `<div class="modal-box" onclick="event.stopPropagation()" style="max-height:82vh;overflow:auto">
+  el.innerHTML = `<div class="modal-box" onclick="event.stopPropagation()" style="max-height:82vh;overflow:auto;border-radius:16px;padding:20px 18px">
     <div class="modal-header"><div class="modal-title">어제 내가 고른 결과</div><button class="modal-close" onclick="${close}" aria-label="닫기">✕</button></div>
     ${rows}
     <div class="yvs-btns">${yvsList().length ? `<button onclick="shareYesterdayVS()">${ic('send')}결과 이미지 공유</button>` : ''}<button class="primary" onclick="${close};showPage('pocha')">오늘 VS 하러 가기</button></div></div>`;
