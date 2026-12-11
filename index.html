@@ -3970,11 +3970,6 @@ function selectCat(cat) {
   updateFilterLayout();
   updateCandidateCount();
   refreshFavStars();
-  // 처음엔 '맛' 조건을 펼쳐서 바로 고를 수 있게
-  if (currentMode !== 'hate' && !document.querySelector('#filter-tags .accordion-body.open')) {
-    const tasteHeader = document.getElementById('acc-taste-header');
-    if (tasteHeader && tasteHeader.offsetParent !== null) toggleAccordion('acc-taste');
-  }
 }
 
 // 모드 + 카테고리 조합에 따른 필터 레이아웃 제어
