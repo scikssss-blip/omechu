@@ -1,8 +1,8 @@
 // 점심·저녁 알림 보내기 (pg_cron이 하루 두 번 부름, 올린 이름은 rapid-action)
 // 필요한 비밀값(Supabase > Edge Functions > Secrets): VAPID_PUBLIC, VAPID_PRIVATE, CRON_SECRET
 // SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 자동으로 넣어 줌
-// - 점심: 오늘의 투표 질문으로 ("금요일 밤, 배달 앱 켠 당신의 선택은? 치킨 vs 피자, 눌러서 한 표")
-// - 저녁: 오늘 가장 뜨거운 가게 VS 현황 ("반점 VS 박빙이에요"), 3표 안 되면 오늘의 투표 결과
+// - 점심: 오늘의 밸런스게임 질문으로 ("금요일 밤, 배달 앱 켠 당신의 선택은? 치킨 vs 피자, 눌러서 한 표")
+// - 저녁: 오늘 가장 뜨거운 가게 VS 현황 ("반점 VS 박빙이에요"), 3표 안 되면 오늘의 밸런스게임 결과
 // - 일요일 저녁(weekly): 이번 주 입맛 리포트
 // - 7일 넘게 안 온 사람: 위 대신 '다시 오세요' 알림을 2주에 한 번만, 21일 넘으면 그것만 보냄
 import webpush from 'npm:web-push@3.6.7';
@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
   } else if (slot === 'weekly') {
     normal = { title: '이번 주 입맛 리포트가 나왔어요', body: '대세파인지 마이웨이파인지, 이번 주 최애 메뉴 묶음까지 정리했어요', url: '/?report=week' };
   } else {
-    // 저녁: 오늘 가장 뜨거운 가게 VS 현황 (3표 이상일 때), 아니면 오늘의 투표 결과
+    // 저녁: 오늘 가장 뜨거운 가게 VS 현황 (3표 이상일 때), 아니면 오늘의 밸런스게임 결과
     let vsMsg = null;
     try {
       const { data: vt } = await sb.rpc('vs_today');
