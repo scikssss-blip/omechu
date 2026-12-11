@@ -1531,7 +1531,6 @@
               <span class="tag tag-include" onclick="toggleTag(this)">♨️ 찜/조림</span>
               <span class="tag tag-include" onclick="toggleTag(this)">🫕 튀김</span>
               <span class="tag tag-include" onclick="toggleTag(this)">🥗 무침/생식</span>
-              <span class="tag tag-include" onclick="toggleTag(this)">🍜 면 요리</span>
               <span class="tag tag-include" onclick="toggleTag(this)">⚡ 간편조리</span>
             </div>
           </div>
@@ -1679,7 +1678,6 @@
             <span class="tag" onclick="toggleTag(this)">♨️ 찜/조림</span>
             <span class="tag" onclick="toggleTag(this)">🫕 튀김</span>
             <span class="tag" onclick="toggleTag(this)">🥗 무침/생식</span>
-            <span class="tag" onclick="toggleTag(this)">🍜 면 요리</span>
             <span class="tag" onclick="toggleTag(this)">⚡ 간편조리</span>
           </div>
         </div>
@@ -1708,7 +1706,6 @@
             <span class="tag" onclick="toggleTag(this)">♨️ 찜/조림</span>
             <span class="tag" onclick="toggleTag(this)">🫕 튀김</span>
             <span class="tag" onclick="toggleTag(this)">🥗 무침/생식</span>
-            <span class="tag" onclick="toggleTag(this)">🍜 면 요리</span>
             <span class="tag" onclick="toggleTag(this)">⚡ 간편조리</span>
           </div>
         </div>
@@ -2074,7 +2071,7 @@
   </div>
   <div id="menu-find-list" class="find-list"></div>
   <div class="dq-home">
-    <div class="dq-h"><b>오늘의 투표</b><span id="home-daily-q-date"></span></div>
+    <div class="dq-h"><b>오늘의 밸런스게임</b><span id="home-daily-q-date"></span></div>
     <div id="home-daily-q-card"></div>
   </div>
   <div class="pc-entry" onclick="showPage('pocha')">
@@ -2543,7 +2540,7 @@
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
       <div style="display:flex;align-items:center;gap:8px">
         <i class="ic hd" data-ic="chat"></i>
-        <span style="font-family:'Jua',sans-serif;font-size:16px;color:var(--text)">오늘의 질문</span>
+        <span style="font-family:'Jua',sans-serif;font-size:16px;color:var(--text)">오늘의 밸런스게임</span>
       </div>
       <span id="fun-daily-q-date" style="font-size:11px;color:var(--muted);background:var(--surface);padding:3px 10px;border-radius:8px;border:1px solid var(--border)"></span>
     </div>
@@ -3041,7 +3038,7 @@ let selectedCat = null;
 const TAG_GROUPS = {
   재료:    ['🍚 밥','🍜 면','🍞 빵/샌드위치','🥩 고기','🦐 해산물','🐟 생선','🥚 계란','🥗 채소','🫘 두부/콩류','🥫 가공식품(햄/참치)','🧀 유제품/치즈'],
   난이도:  ['⚡ 10분 이내','🕒 30분 이내','🕐 1시간 이내','👶 초보도 가능','👨‍🍳 어려운 요리','🍳 원팬요리','🚫🔥 불 안 쓰는 요리'],
-  조리방법:['🍳 볶음','🔥 구이/에어프라이어','🔥 구이','🍲 국물/찌개','♨️ 찜/조림','🫕 튀김','🥗 무침/생식','🍜 면 요리','⚡ 간편조리'],
+  조리방법:['🍳 볶음','🔥 구이/에어프라이어','🔥 구이','🍲 국물/찌개','♨️ 찜/조림','🫕 튀김','🥗 무침/생식','⚡ 간편조리'],
   국가:    ['🍱 한식','🥢 중식','🍣 일식','🍝 양식','🌿 아시아','🌎 그 외(멕시코/인도 등)'],
   맛:      ['🌶️ 매운/얼큰한맛','🍯 달달한맛','🧂 짭짤한맛','💧 담백한맛','🧈 느끼한맛','🍋 새콤/상큼한맛'],
   건강:    ['🥗 다이어트식','📉 혈당 조절(저당)','💪 고단백','🥑 저지방','🥩 저탄고지'],
@@ -3091,7 +3088,7 @@ function toggleAccordion(id) {
 
 // ── 싫어요 프리셋 ──
 // ── 즐겨찾기 태그 시스템 ──
-let favTags = JSON.parse(localStorage.getItem('wmjFavTags') || '[]');
+let favTags = JSON.parse(localStorage.getItem('wmjFavTags') || '[]').filter(t => t !== '🍜 면 요리');   // 면 요리는 조리방법에서 뺌
 const QUICK_TAGS = ['🌶️ 매운/얼큰한맛','🍲 국물/찌개','🍚 밥','🍜 면','🥩 고기','💧 담백한맛','🌙 야식','🤢 해장'];
 
 function initFavStars() {
@@ -6846,7 +6843,7 @@ async function yDailyQ() {          // 어제 '오늘의 투표'에 내가 투�
   const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), q = FOOD_QUESTIONS[seed % FOOD_QUESTIONS.length]; if (!q || q.opts.length < 2) return '';
   const key = `wmjDailyQ_${d.getFullYear()}_${d.getMonth() + 1}_${d.getDate()}`;
   const { counts, myVote } = await fetchDailyQVotes(key); if (myVote === null || myVote === undefined) return '';
-  return yRow('오늘의 투표', q.q, q.opts[0].label, q.opts[1].label, counts[0] || 0, counts[1] || 0, myVote === 0 ? 'A' : myVote === 1 ? 'B' : null);
+  return yRow('오늘의 밸런스게임', q.q, q.opts[0].label, q.opts[1].label, counts[0] || 0, counts[1] || 0, myVote === 0 ? 'A' : myVote === 1 ? 'B' : null);
 }
 async function yBattle() {          // 메뉴 배틀: 어제 끝난 라운드에서 내가 고른 대결
   const d = new Date(); d.setDate(d.getDate() - 1);
@@ -9357,7 +9354,7 @@ function renderDailyQInto(cardId, dateId) {
   const card = document.getElementById(cardId); if (!card) return;
   const q = getTodayQuestion(), today = new Date(), dateEl = document.getElementById(dateId);
   if (dateEl) dateEl.textContent = `${today.getMonth() + 1}/${today.getDate()}`;
-  if (!q) { card.innerHTML = `<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px">오늘의 질문을 준비 중이에요</div>`; return; }
+  if (!q) { card.innerHTML = `<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px">오늘의 밸런스게임을 준비 중이에요</div>`; return; }
   const draw = (counts, votedIdx) => {
     const total = counts.reduce((a, b) => a + b, 0);
     if (votedIdx === null) {

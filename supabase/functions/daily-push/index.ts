@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   const [q, opts, menus] = QS[(y * 10000 + m * 100 + d) % QS.length];
   let normal;
   if (slot === 'lunch') {
-    normal = { title: '오늘의 투표 열렸어요', body: q.includes(' vs ') ? `${q} 눌러서 한 표` : `${q} ${opts[0]} vs ${opts[1]}, 눌러서 한 표`, url: '/?from=push' };
+    normal = { title: '오늘의 밸런스게임 열렸어요', body: q.includes(' vs ') ? `${q} 눌러서 한 표` : `${q} ${opts[0]} vs ${opts[1]}, 눌러서 한 표`, url: '/?from=push' };
   } else if (slot === 'weekly') {
     normal = { title: '이번 주 입맛 리포트가 나왔어요', body: '대세파인지 마이웨이파인지, 이번 주 최애 메뉴 묶음까지 정리했어요', url: '/?report=week' };
   } else {
@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
     const tot = c[0] + c[1];
     if (tot >= 3) {
       const w = c[0] >= c[1] ? 0 : 1, pct = Math.round(c[w] / tot * 100);
-      normal = { title: '저녁 뭐 먹지?', body: `오늘 투표 1등은 ${opts[w]} (${pct}%). 저녁은 ${menus[w]} 어때요?`, url: '/?from=push' };
+      normal = { title: '저녁 뭐 먹지?', body: `오늘 밸런스게임 1등은 ${opts[w]} (${pct}%). 저녁은 ${menus[w]} 어때요?`, url: '/?from=push' };
     } else normal = { title: '저녁 뭐 먹지?', body: `오늘은 ${pick(DINNER)} 어때요? 눌러서 3개 골라 받기`, url: '/?from=push' };
     }
   }
