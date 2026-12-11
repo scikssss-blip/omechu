@@ -178,8 +178,14 @@ async function vPosts() {
     <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin:10px 0"><input type="checkbox" id="op-pin" style="width:auto"> 피드 맨 위에 고정 (고정 글은 하나만)</label>
     <button class="primary" style="width:100%" onclick="opPost()">올리기</button>
   </div>`;
-  if (!list.length) return V(compose + '<div class="empty">아직 글이 없어요</div>');
-  V(compose + list.map(p => `<div class="row">
+  const sched = await call('admin_sched_list');
+  const TN = { notice: '공지', pick: '투표' };
+  const schedHTML = (sched && sched.length) ? `<div class="card"><div style="font-weight:700;margin-bottom:6px">예약 글 <span class="meta">정한 시간에 추리 이름으로 자동으로 올라가요 (5분 단위)</span></div>${sched.map(x => `<div class="row" style="padding:8px 0">
+      <div style="flex:1;min-width:0"><div><b>${new Date(x.run_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' })}</b> <span class="meta">${TN[x.type] || esc(x.type)}${x.pin ? ' · 📌 고정' : ''}${x.done_at ? ' · 올라감' : ''}</span></div>
+        <div class="text" style="margin-top:4px">${esc(x.text).slice(0, 120)}${x.text.length > 120 ? '…' : ''}</div>${x.opts ? `<div class="meta">${x.opts.map(esc).join(' / ')}</div>` : ''}</div>
+      <div class="actions">${x.done_at ? '' : `<button class="danger" onclick="schedDel(${+x.id})">취소</button>`}</div></div>`).join('')}</div>` : '';
+  if (!list.length) return V(compose + schedHTML + '<div class="empty">아직 글이 없어요</div>');
+  V(compose + schedHTML + list.map(p => `<div class="row">
       <div style="flex:1;min-width:0"><div><b>${esc(p.nick)}</b>${p.is_official ? '<span class="badge" style="background:var(--orange);color:#fff">운영자</span>' : ''}${p.pinned ? '<span class="badge">📌 고정</span>' : ''} <span class="meta">${typeName[p.type] || esc(p.type)}</span></div>
         <div class="text" style="margin-top:4px">${esc(p.text)}</div>
         <div class="meta">${when(p.created_at)} · ❤️ ${p.likes || 0} · 💬 ${p.comments || 0}</div></div>
@@ -197,6 +203,7 @@ async function opPost() {
   const id = await call('admin_official_post', { p_type: opT, p_text: text, p_pin: pin, p_vote_options: opts, p_hours: 3 });
   if (id) { toast('올렸어요'); vPosts(); } else toast('올리지 못했어요');
 }
+async function schedDel(id) { if (!confirm('이 예약을 취소할까요?')) return; if (await call('admin_sched_delete', { p_id: id })) { toast('예약을 취소했어요'); vPosts(); } }
 async function opPin(id, on) { if (await call('admin_pin_post', { p_id: id, p_pin: on })) { toast(on ? '고정했어요' : '고정을 풀었어요'); vPosts(); } }
 
 // ── 오늘의 VS: 주제 승인·수정·반려, 재고, AI 초안 ──
