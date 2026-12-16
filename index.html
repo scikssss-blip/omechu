@@ -83,6 +83,10 @@
   .avatar-grid button { aspect-ratio:1/1; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:2px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
   .avatar-grid button img { width:100%; height:100%; }
   .empty-char { display:block; width:84px; height:84px; margin:0 auto 10px; opacity:.95; }
+  .churi-img { display:block; width:120px; height:auto; margin:0 auto 10px; }
+  .churi-say { display:flex; align-items:center; gap:10px; margin:0 0 10px; }
+  .churi-say img { width:64px; height:auto; flex:none; }
+  .churi-say span { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:8px 12px; font-size:13px; font-weight:700; color:var(--text); }
   @media (prefers-reduced-motion: reduce) { .hero-emoji.chars img { animation:none; } }
   @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
   .hero h1 { font-family:'Jua',sans-serif; font-size:30px; line-height:1.25; margin-bottom:8px; }
@@ -854,6 +858,7 @@
   .dq-bar i { display:block; height:100%; background:var(--border); border-radius:4px; transition:width .5s ease; } .dq-bar i.me { background:var(--green); }
   .dq-foot { font-size:11px; color:var(--muted); margin-top:8px; } .dq-foot.right { text-align:right; margin-top:2px; }
   .push-ask { position:fixed; left:12px; right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:950; max-width:480px; margin:0 auto; padding:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; box-shadow:0 8px 28px rgba(0,0,0,.25); }
+  .push-ask .pa-img { float:left; width:54px; height:auto; margin:-4px 10px 0 -2px; }
   .pa-t b { display:block; font-size:14px; color:var(--text); margin-bottom:3px; } .pa-t span { font-size:12px; color:var(--muted); }
   .pa-b { display:flex; gap:8px; margin-top:12px; } .pa-b button { flex:1; padding:11px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; font-family:'Noto Sans KR',sans-serif; }
   .pa-b .no { background:var(--surface); border:1px solid var(--border); color:var(--muted); } .pa-b .yes { background:var(--orange); border:none; color:#fff; }
@@ -871,7 +876,7 @@
   .talk-res { margin-bottom:12px; padding:12px 14px; border-radius:12px; background:rgba(255,71,87,0.08); border:1px solid rgba(255,71,87,0.35); }
   .talk-q { font-size:13px; color:var(--muted); margin-bottom:4px; }
   .talk-think { display:flex; flex-direction:column; align-items:center; gap:6px; margin:4px 0 14px; padding:14px; border-radius:12px; background:var(--card); border:1px dashed var(--border); }
-  .tk-det { width:110px; height:100px; overflow:visible; }
+  .tk-det { width:110px; height:auto; object-fit:contain; }
   .tk-glass { animation:tkScan 1.6s ease-in-out infinite; transform-origin:96px 92px; }
   .tk-hat { animation:tkHat 1.6s ease-in-out infinite; transform-origin:58px 48px; }
   @keyframes tkScan { 0%,100% { transform:translate(0,0) rotate(0deg); } 30% { transform:translate(-30px,-6px) rotate(-8deg); } 60% { transform:translate(-14px,4px) rotate(4deg); } }
@@ -4202,7 +4207,7 @@ function getRecommendation() {
   if (candidates.length === 0) {
     resultArea.innerHTML = `
       <div class="empty-state">
-        <span class="empty-icon">😅</span>
+        ${churiImg('error')}
         <div class="empty-title">조건에 맞는 메뉴가 없어요</div>
         <div class="empty-desc">선택한 조건을 조금 줄여 보세요!</div>
       </div>`;
@@ -4272,7 +4277,7 @@ function talkThinking(on) {
   if (!on) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'talk-think'; el.className = 'talk-think'; document.querySelector('.talk-box').after(el); }
   let i = 0;
-  el.innerHTML = `<svg class="tk-det" viewBox="0 0 120 110" aria-hidden="true">  <ellipse cx="58" cy="100" rx="34" ry="5" fill="rgba(0,0,0,.18)"/>  <ellipse cx="58" cy="72" rx="38" ry="28" fill="#f3e2c4" stroke="#7a4c2a" stroke-width="2"/>  <g fill="#c99a6a"><circle cx="44" cy="78" r="2"/><circle cx="58" cy="86" r="2"/><circle cx="72" cy="78" r="2"/><circle cx="50" cy="66" r="1.6"/><circle cx="68" cy="66" r="1.6"/></g>  <ellipse cx="40" cy="74" rx="5" ry="3" fill="#f2a08a" opacity=".8"/><ellipse cx="76" cy="74" rx="5" ry="3" fill="#f2a08a" opacity=".8"/>  <circle cx="48" cy="64" r="3" fill="#2b1d14"/><circle cx="68" cy="64" r="3" fill="#2b1d14"/>  <path d="M55 70 L61 70 L58 74 Z" fill="#e8a33c"/>  <g class="tk-hat"><path d="M24 48 Q58 30 92 48 Q58 56 24 48 Z" fill="#8a6a4a" stroke="#5a3e26" stroke-width="2"/><path d="M36 47 Q38 26 58 24 Q78 26 80 47 Q58 52 36 47 Z" fill="#a47f58" stroke="#5a3e26" stroke-width="2"/><path d="M38 42 Q58 47 78 42" fill="none" stroke="#c8102e" stroke-width="3"/><path d="M58 24 Q56 16 63 14" fill="none" stroke="#5a3e26" stroke-width="2.4" stroke-linecap="round"/></g>  <g class="tk-glass"><line x1="96" y1="92" x2="84" y2="78" stroke="#5a3e26" stroke-width="5" stroke-linecap="round"/><circle cx="78" cy="70" r="11" fill="rgba(200,230,255,.35)" stroke="#5a3e26" stroke-width="3.5"/><path d="M72 66 Q75 62 80 63" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></g></svg><div class="tk-line">${TALK_LINES[0]}</div>`;
+  el.innerHTML = `<img class="tk-det" alt="" src="images/churi/loading.webp"><div class="tk-line">${TALK_LINES[0]}</div>`;
   talkThinkT = setInterval(() => { i = Math.min(i + 1, TALK_LINES.length - 1); const l = el.querySelector('.tk-line'); if (l) l.textContent = TALK_LINES[i]; }, 2600);
 }
 async function talkRecommend() {
@@ -5994,7 +5999,7 @@ async function askPush() {
     const reg = await pushReg(); if (!reg || await reg.pushManager.getSubscription()) return;
     if (document.getElementById('push-ask')) return;
     const el = document.createElement('div'); el.id = 'push-ask'; el.className = 'push-ask';
-    el.innerHTML = `<div class="pa-t"><b>끼니 때 추리가 메뉴 골라 드릴까요?</b><span>점심 11시 반, 저녁 5시 반 하루 두 번만 보내요</span></div><div class="pa-b"><button class="no">괜찮아요</button><button class="yes">알림 받기</button></div>`;
+    el.innerHTML = `${churiImg('push', 'pa-img')}<div class="pa-t"><b>끼니 때 추리가 메뉴 골라 드릴까요?</b><span>점심 11시 반, 저녁 5시 반 하루 두 번만 보내요</span></div><div class="pa-b"><button class="no">괜찮아요</button><button class="yes">알림 받기</button></div>`;
     const done = (yes) => { localStorage.setItem('wmjPushAsk', JSON.stringify({ n: (st.n || 0) + 1, at: Date.now() })); el.remove(); if (yes) togglePush(); };
     el.querySelector('.yes').onclick = () => done(true); el.querySelector('.no').onclick = () => done(false);
     document.body.appendChild(el);
@@ -6148,7 +6153,7 @@ function renderResults(rejectPattern, flipIndex) {
       </div>`; }).join('')}
   </div>` : '';
 
-  document.getElementById('result-area').innerHTML = `<div class="result-grid">${cards}</div><div id="keep-tray"></div>${feedbackHtml}${rerollBtn}
+  document.getElementById('result-area').innerHTML = `<div class="churi-say">${churiImg('result', '')}<span>${isHate ? '그건 빼고 골라 왔어요!' : '추리가 골라 왔어요!'}</span></div><div class="result-grid">${cards}</div><div id="keep-tray"></div>${feedbackHtml}${rerollBtn}
   ${currentCandidates && currentCandidates.length > 3 ? `<button class="rand-one-btn" onclick="randomPick('all')">${ic('dice')}고민되면 조건에 맞는 ${currentCandidates.length}개 중 하나 골라줘</button>` : ''}
   ${!isHate && currentPicked.length >= 2 ? `
   <button onclick="createVotePost()" style="width:100%;margin-top:8px;padding:11px;background:rgba(120,120,255,0.1);border:1.5px solid #7878ff;border-radius:12px;color:#7878ff;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif">
@@ -6491,6 +6496,7 @@ function saveHistorySnapshot() {
 
 
 // 음식 친구(크레파스 캐릭터)를 앱 곳곳에 쓰기
+function churiImg(name, cls) { return `<img class="${cls || 'churi-img'}" alt="" src="images/churi/${name}.webp">`; }
 function emptyChar(kind, face) {
   if (!window.FoodChars) return '';
   return `<img class="empty-char" alt="" src="${FoodChars.url(kind, '#ffd36b', 'none', face || 'smile', false)}">`;
@@ -6503,7 +6509,7 @@ function paintFoodFriends() {
   const hero = document.getElementById('hero-chars');
   if (hero) { const side = ['mandu', 'egg', 'kimbap', 'onigiri'].filter(k => k !== mine); hero.classList.add('chars'); hero.innerHTML = img(side[0], 'smile') + img(mine, look.face || 'happy') + img(side[1], 'smile'); }
   const ob = document.getElementById('ob-chars');
-  if (ob) { const side = ['mandu', 'egg', 'kimbap', 'onigiri'].filter(k => k !== mine); ob.innerHTML = img(side[0], 'smile') + img(mine, look.face || 'happy') + img(side[1], 'smile'); }
+  if (ob) { ob.style.height = 'auto'; ob.innerHTML = churiImg('welcome', 'churi-img'); }
   const av = document.getElementById('my-avatar');
   if (av) {
     let a = {}; try { a = JSON.parse(localStorage.getItem('wmjAvatar') || '{}') || {}; } catch (e) {}
@@ -7351,7 +7357,7 @@ function renderHistoryPage() {
   const histEl = document.getElementById('hist-page-list');
   if (!histEl) return;
   if (hist.length === 0) {
-    histEl.innerHTML = `<div style="text-align:center;padding:50px 20px;color:var(--muted)">${emptyChar('kimbap','smile') || '<div style="font-size:44px;margin-bottom:14px">🕘</div>'}<div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px">아직 추천받은 기록이 없어요</div><div style="font-size:12px">추천받기 버튼을 눌러 보세요!</div></div>`;
+    histEl.innerHTML = `<div style="text-align:center;padding:50px 20px;color:var(--muted)">${churiImg('empty') || '<div style="font-size:44px;margin-bottom:14px">🕘</div>'}<div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px">아직 추천받은 기록이 없어요</div><div style="font-size:12px">추천받기 버튼을 눌러 보세요!</div></div>`;
     return;
   }
   const PAGE_SIZE = 5;
@@ -10905,7 +10911,7 @@ function renderCommFeed(tab) {
   if (displayed.length === 0) {
     feed.innerHTML = commFilterTag
       ? `<div style="text-align:center;padding:60px 20px;color:var(--muted);font-size:13px">${commFilterTag} 후기가 아직 없어요<br>처음으로 올려 보세요</div>`
-      : dqTop + `<div style="text-align:center;padding:20px 20px 10px;color:var(--muted);font-size:13px">${emptyChar('mandu','wow')}아직 올라온 글이 없어요<br>${({ pick: '첫 투표를 올려 보세요', menu: '오늘 먹은 걸 처음으로 올려 보세요', diet: '오늘 식단을 처음으로 올려 보세요', cook: '만든 요리를 처음으로 자랑해 보세요', food: '첫 음식 이야기를 꺼내 보세요', chat: '첫 잡담을 남겨 보세요' })[currentCommTab] || '첫 글을 올려 보세요'}</div>`;
+      : dqTop + `<div style="text-align:center;padding:20px 20px 10px;color:var(--muted);font-size:13px">${churiImg('empty')}아직 올라온 글이 없어요<br>${({ pick: '첫 투표를 올려 보세요', menu: '오늘 먹은 걸 처음으로 올려 보세요', diet: '오늘 식단을 처음으로 올려 보세요', cook: '만든 요리를 처음으로 자랑해 보세요', food: '첫 음식 이야기를 꺼내 보세요', chat: '첫 잡담을 남겨 보세요' })[currentCommTab] || '첫 글을 올려 보세요'}</div>`;
     drawDq(); return;
   }
 
