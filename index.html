@@ -6841,7 +6841,7 @@ function yRow(title, sub, a, b, na, nb, my) {      // my: 'A' | 'B' | null
 }
 async function yDailyQ() {          // 어제 '오늘의 투표'에 내가 투표했으면 결과
   const d = new Date(); d.setDate(d.getDate() - 1);
-  const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), q = FOOD_QUESTIONS[seed % FOOD_QUESTIONS.length]; if (!q || q.opts.length < 2) return '';
+  const q = questionOf(d); if (!q || q.opts.length < 2) return '';
   const key = `wmjDailyQ_${d.getFullYear()}_${d.getMonth() + 1}_${d.getDate()}`;
   const { counts, myVote } = await fetchDailyQVotes(key); if (myVote === null || myVote === undefined) return '';
   return yRow('오늘의 밸런스게임', q.q, q.opts[0].label, q.opts[1].label, counts[0] || 0, counts[1] || 0, myVote === 0 ? 'A' : myVote === 1 ? 'B' : null);
@@ -6930,7 +6930,7 @@ async function buildWeekReport() {
   // 오늘의 투표 (이 기기 기록) + 그날 질문
   const dq = [];
   days.forEach(d => { try { const v = JSON.parse(localStorage.getItem(`wmjDailyQ_${d.getFullYear()}_${d.getMonth() + 1}_${d.getDate()}`) || 'null'); if (!v || v.voted === undefined) return;
-    const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), q = FOOD_QUESTIONS[seed % FOOD_QUESTIONS.length]; if (!q) return;
+    const q = questionOf(d); if (!q) return;
     const c = v.counts || [], t = c.reduce((a, b) => a + b, 0) || 0; const o = q.opts[v.voted] || {};
     dq.push({ q: q.q, pick: o.label, menu: o.menu || o.label, pct: t ? Math.round((c[v.voted] || 0) / t * 100) : null, other: (q.opts[1 - v.voted] || {}).label }); } catch (e) {} });
   // 가게 VS (서버)
@@ -9290,6 +9290,15 @@ const DAILY_QUESTIONS = [
 ];
 // 홈 '오늘의 투표'는 고르면 바로 먹으러 갈 수 있게 음식 질문만 돌림
 const FOOD_QUESTIONS = DAILY_QUESTIONS.filter(q => q.opts.every(o => o.menu));
+// 날짜를 정해 둔 질문 (릴스 올리는 날 등). 값은 질문의 첫 번째 선택지 이름 + 두 번째 선택지 이름. 지난 날짜도 지우지 않음(어제 결과·주간 리포트가 봄)
+const PINNED_QUESTIONS = { '2026-12-28': ['짜장면', '짬뽕'] };
+function questionOf(d) {
+  if (FOOD_QUESTIONS.length === 0) return null;
+  const pin = PINNED_QUESTIONS[`${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`];
+  const pinned = pin && FOOD_QUESTIONS.find(q => q.opts[0].label === pin[0] && q.opts[1].label === pin[1]);
+  const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  return pinned || FOOD_QUESTIONS[seed % FOOD_QUESTIONS.length];
+}
 
 // 오늘의 질문 선택지 아이콘: 설정된 이미지 있으면 이미지, 없으면 이모지 (인라인용)
 function qOptIcon(opt, px) {
@@ -9299,10 +9308,7 @@ function qOptIcon(opt, px) {
 }
 
 function getTodayQuestion() {
-  if (FOOD_QUESTIONS.length === 0) return null;
-  const today = new Date();
-  const seed = today.getFullYear() * 10000 + (today.getMonth()+1) * 100 + today.getDate();
-  return FOOD_QUESTIONS[seed % FOOD_QUESTIONS.length];
+  return questionOf(new Date());
 }
 
 function getDailyQKey() {
