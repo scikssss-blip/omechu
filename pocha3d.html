@@ -1199,7 +1199,15 @@ setInterval(crowdTune, 1500);
 // ═══ 카메라·조작 ═══
 const cam = { az: 0.3, pol: 0.9, dist: 17, tx: 0, tz: 2 };
 function placeCamera() { const y = Math.cos(cam.pol) * cam.dist, r = Math.sin(cam.pol) * cam.dist; camera.position.set(cam.tx + Math.sin(cam.az) * r, 1 + y, cam.tz + Math.cos(cam.az) * r); camera.lookAt(cam.tx, 1, cam.tz); }
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 52 : 40; camera.updateProjectionMatrix(); }
+// 아래 글자판에 내 캐릭터가 가려지지 않게 화면을 위로 밀어 올림 (머리가 위쪽 단추에 닿기 전까지만)
+let panelTop = innerHeight, lift = 0; const vMe = new THREE.Vector3();
+new ResizeObserver(() => { panelTop = $('panel').offsetTop + 26; }).observe($('panel'));
+function liftMe(dt) {
+  camera.updateMatrixWorld(); const h = innerHeight, y = (up) => (1 - vMe.set(me.g.position.x, me.g.position.y + up, me.g.position.z).project(camera).y) / 2 * h + lift;
+  const want = Math.max(0, Math.min(y(0) - (panelTop - 90), y(1.95) - 84)); lift += (want - lift) * Math.min(1, dt * 5);
+  if (lift > 0.5) camera.setViewOffset(innerWidth, h, 0, lift, innerWidth, h); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+}
+function resize() { panelTop = $('panel').offsetTop + 26; const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 52 : 40; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 const pts = new Map(); let moved = 0, pinch = 0;
 cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); moved = 99; } if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
@@ -1274,7 +1282,7 @@ function frame(now) {
   for (const s of steams) { const k = (T * 0.35 + s.ph) % 1; s.s.position.set(s.x + Math.sin(k * 6 + s.ph * 9) * 0.15, s.y + k * 1.5, s.z); const sc = 0.5 + k * 1.1; s.s.scale.set(sc, sc, 1); s.s.material.opacity = Math.sin(k * Math.PI) * 0.22; }
   for (let i = 0; i < RN; i++) { const o = i * 6; rainPos[o + 1] -= rainV[i] * dt; rainPos[o + 4] -= rainV[i] * dt; if (rainPos[o + 4] < 0) rainReset(i, true); }
   rainGeo.attributes.position.needsUpdate = true;
-  placeCamera(); renderer.render(scene, camera); placeBubbles(); placeGauges();
+  placeCamera(); liftMe(dt); renderer.render(scene, camera); placeBubbles(); placeGauges();
   requestAnimationFrame(frame);
 }
 try { if (localStorage.getItem('wmj3dLow') === '1') setQuality(true); } catch (e) {}
