@@ -75,8 +75,8 @@
   let _unused_k;   // K: 골목을 폰 폭에 맞추는 배율
 
   const look = () => {
-    try { return Object.assign({ kind: 'onigiri', color: COLORS[Math.floor(Math.random() * COLORS.length)], acc: 'none', face: 'smile' }, JSON.parse(localStorage.getItem('wmjPochaLook') || '{}')); }
-    catch (e) { return { kind: 'onigiri', color: COLORS[0], acc: 'none', face: 'smile' }; }
+    try { return Object.assign({ kind: 'churi', color: COLORS[Math.floor(Math.random() * COLORS.length)], acc: 'none', face: 'smile' }, JSON.parse(localStorage.getItem('wmjPochaLook') || '{}')); }
+    catch (e) { return { kind: 'churi', color: COLORS[0], acc: 'none', face: 'smile' }; }
   };
   let me = look();
   const esc = (v) => (typeof escHtml === 'function' ? escHtml(String(v ?? '')) : String(v ?? '').replace(/[&<>"']/g, ''));
@@ -569,8 +569,8 @@
       <div class="pc-preview">${avatarSVG(me, 112)}</div>
       <div style="font-size:12px;color:var(--muted)">음식 친구 <b style="color:var(--text)">${openN}</b>/${FoodChars.IDS.length} · 먹은 메뉴를 사진으로 인증하면 새 친구가 열리고 자라요</div>
       <div class="pc-chars">${chars}</div>
-      <div style="font-size:12px;color:var(--muted)">신발 색</div>
-      <div class="pc-opts">${COLORS.map(c => `<button class="pc-swatch ${me.color === c ? 'on' : ''}" style="background:${c}" aria-label="신발 색" onclick="Pocha.setLook('color','${c}')"></button>`).join('')}</div>
+      ${FoodChars.isFriend(me.kind) ? '' : `<div style="font-size:12px;color:var(--muted)">신발 색</div>
+      <div class="pc-opts">${COLORS.map(c => `<button class="pc-swatch ${me.color === c ? 'on' : ''}" style="background:${c}" aria-label="신발 색" onclick="Pocha.setLook('color','${c}')"></button>`).join('')}</div>`}
       <div style="font-size:12px;color:var(--muted)">소품</div>
       <div class="pc-opts">${ACCS.map(([k, n]) => `<button class="${me.acc === k ? 'on' : ''}" onclick="Pocha.setLook('acc','${k}')">${n}</button>`).join('')}</div>
       <div style="font-size:12px;color:var(--muted)">표정</div>

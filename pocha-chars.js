@@ -27,8 +27,11 @@
     ['salmon', '연어초밥', [[R(-36, 0, 72, 34, 16), '#fffdf7', '#e6dccb'], [P('M-40 4 C-40 -22 40 -22 40 4 C40 10 -40 10 -40 4Z'), '#ffab7a', '#ea6a37']], [0, 18, .85], [-34, 14, 34, 14], 32, -18, '<path d="M-26 -10 q6 10 2 16 M-10 -14 q6 12 2 19 M8 -14 q6 12 2 19 M24 -10 q6 10 2 15" stroke="#fff4ea" stroke-width="2.8" fill="none" stroke-linecap="round" filter="url(#cr)"/>', [['🍣 일식'], 2, '일식 메뉴']],
     ['takoyaki', '타코야키', [[C(0, -2, 34), '#f0be78', '#c4843a']], [0, 8, .9], [-32, 10, 32, 10], 32, -36, '<path d="M-30 -14 q10 -8 18 0 q8 -8 16 0 q8 -8 16 0 q8 -6 10 2" stroke="#5a2a12" stroke-width="5.5" fill="none" stroke-linecap="round" filter="url(#cr)"/><path d="M-26 -16 q8 6 14 0 M2 -16 q8 6 14 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>', [['🍣 일식'], 4, '일식 메뉴']],
   ];
-  const BY = Object.fromEntries(CHARS.map(c => [c[0], c]));
-  const IDS = CHARS.map(c => c[0]);
+  // 추리와 친구들: 릴스에 나오는 넷. 3D로 뽑아 둔 그림(public/images/friends)을 쓰고, 처음부터 열려 있음
+  const FRIENDS = { churi: '추리', gomtang: '곰탕', tomato: '토마토', kkultteok: '꿀떡' };
+  const isFriend = (id) => Object.prototype.hasOwnProperty.call(FRIENDS, id);
+  const BY = Object.fromEntries([...Object.keys(FRIENDS).map(id => [id, [id, FRIENDS[id]]]), ...CHARS.map(c => [c[0], c])]);
+  const IDS = [...Object.keys(FRIENDS), ...CHARS.map(c => c[0])];
   const INK = '#6a4a3a';
   const DEFS = `<defs>
     <filter id="cr" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"/><feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="1" seed="9" result="m"/><feColorMatrix in="m" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2 1.6" result="mask"/><feComposite in="d" in2="mask" operator="in"/></filter>
@@ -65,6 +68,7 @@
   }
   const cache = new Map();
   function url(kind, shoe, acc, face, halo) {
+    if (isFriend(kind)) return `/images/friends/${kind}_${FACES[face] ? face : 'smile'}${ACC[acc] && acc !== 'none' ? '_' + acc : ''}.webp`;
     const k = [kind, shoe, acc, face, halo ? 1 : 0].join('|');
     if (!cache.has(k)) cache.set(k, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgOf(kind, shoe, acc, face, halo)));
     return cache.get(k);
@@ -125,6 +129,7 @@
   }
   function mine() { try { return JSON.parse(localStorage.getItem('wmjPochaLook') || 'null'); } catch (e) { return null; } }
   function progress(id) {
+    if (isFriend(id)) return { open: true, have: 0, need: 0, level: 1, label: '오메추리', next: null, starter: true };
     const have = certCounts()[id] || 0, lv = LEVELS.filter(x => have >= x).length;
     const starter = STARTERS.includes(id);
     // 예전부터 쓰던 캐릭터는 그대로 열어 둠
@@ -135,5 +140,5 @@
   }
   const isOpen = (id) => progress(id).open;
   const LV_NAME = ['', '친구', '단골', '장인'];
-  window.FoodChars = { IDS, BY, url, svgOf, progress, isOpen, groupOf, recordCert, certCounts, levelOf, GROUP, LEVELS, LV_NAME, name: (id) => (BY[id] || BY.onigiri)[1], groupName: (id) => (GROUP[id] || GROUP.onigiri)[0] };
+  window.FoodChars = { IDS, BY, isFriend, url, svgOf, progress, isOpen, groupOf, recordCert, certCounts, levelOf, GROUP, LEVELS, LV_NAME, name: (id) => (BY[id] || BY.onigiri)[1], groupName: (id) => (GROUP[id] || GROUP.onigiri)[0] };
 })();

@@ -851,6 +851,7 @@
   .dq-opts { display:flex; gap:8px; }
   .dq-opt { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:4px; background:var(--surface); border:1.5px solid var(--border); border-radius:8px; padding:6px 6px 10px; font-size:13px; font-weight:700; color:var(--text); cursor:pointer; font-family:'Noto Sans KR',sans-serif; }
   .dq-opt:active { border-color:var(--green); }
+  .dq-opt { position:relative; } .dq-fr { position:absolute; right:2px; bottom:28px; width:62px; height:62px; pointer-events:none; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
   .dq-row { margin-bottom:8px; }
   .dq-l { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; font-size:13px; color:var(--text); }
   .dq-l .me { color:var(--green); font-weight:700; } .dq-l b { font-size:12px; color:var(--muted); }
@@ -6504,7 +6505,7 @@ function emptyChar(kind, face) {
 function paintFoodFriends() {
   if (!window.FoodChars) return;
   let look = {}; try { look = JSON.parse(localStorage.getItem('wmjPochaLook') || '{}') || {}; } catch (e) {}
-  const mine = FoodChars.BY[look.kind] ? look.kind : 'onigiri';
+  const mine = FoodChars.BY[look.kind] ? look.kind : 'churi';
   const img = (k, f) => `<img alt="" src="${FoodChars.url(k, look.color || '#ffd36b', k === mine ? (look.acc || 'none') : 'none', f, false)}">`;
   const hero = document.getElementById('hero-chars');
   if (hero) { const side = ['mandu', 'egg', 'kimbap', 'onigiri'].filter(k => k !== mine); hero.classList.add('chars'); hero.innerHTML = img(side[0], 'smile') + img(mine, look.face || 'happy') + img(side[1], 'smile'); }
@@ -6915,7 +6916,7 @@ function renderCharDex() {
 }
 function dexInfo(id) {
   const pr = FoodChars.progress(id), ex = menuDB.filter(m => FoodChars.groupOf(m.name) === id).slice(0, 6).map(m => m.name).join(', ');
-  const msg = !pr.open ? `'${pr.label}' 메뉴를 먹고 사진으로 인증하면 열려요${ex ? ` (예: ${ex})` : ''}`
+  const msg = FoodChars.isFriend(id) ? `${FoodChars.name(id)}, 꾸미기에서 바로 고를 수 있어요` : !pr.open ? `'${pr.label}' 메뉴를 먹고 사진으로 인증하면 열려요${ex ? ` (예: ${ex})` : ''}`
     : pr.next ? `${pr.label} 인증 ${pr.have}번 · ${FoodChars.LV_NAME[Math.min(3, pr.level + 1)]}까지 ${pr.next - pr.have}번 남았어요` : `${pr.label} 장인이에요! 인증 ${pr.have}번`;
   showToast(msg);
 }
@@ -9365,7 +9366,7 @@ function renderDailyQInto(cardId, dateId) {
   const draw = (counts, votedIdx) => {
     const total = counts.reduce((a, b) => a + b, 0);
     if (votedIdx === null) {
-      card.innerHTML = `<div class="dq-q">${q.q}</div><div class="dq-opts">${q.opts.map((opt, i) => `<button class="dq-opt" onclick="voteDailyQ(${i})">${wcFoodVisual({ name: opt.menu || opt.label, emoji: opt.emoji }, 52)}<span>${opt.label}</span></button>`).join('')}</div><div class="dq-foot">누르면 다른 사람들 결과가 바로 보여요</div>`;
+      card.innerHTML = `<div class="dq-q">${q.q}</div><div class="dq-opts">${q.opts.map((opt, i) => `<button class="dq-opt" onclick="voteDailyQ(${i})">${wcFoodVisual({ name: opt.menu || opt.label, emoji: opt.emoji }, 52)}${window.FoodChars ? `<img class="dq-fr" alt="" src="${FoodChars.url(i ? 'tomato' : 'gomtang', '', 'none', 'happy')}">` : ''}<span>${opt.label}</span></button>`).join('')}</div><div class="dq-foot">누르면 다른 사람들 결과가 바로 보여요</div>`;
       return;
     }
     const pick = dailyQEatPick(q, counts, votedIdx), mine = q.opts[votedIdx] === pick;
