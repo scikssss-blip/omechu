@@ -96,7 +96,7 @@
     onigiri:  ['한식 한 상', /./, null],   // 어디에도 안 맞으면 여기 (고기·백반·볶음 등)
   };
   const ORDER = Object.keys(GROUP);
-  const STARTERS = ['onigiri', 'mandu', 'egg'];
+  const OLD_STARTERS = ['onigiri', 'mandu', 'egg'];   // 처음부터 열려 있는 건 이제 추리와 친구들. 전부터 쓰던 사람은 이 셋도 그대로 둠
   const LEVELS = [1, 5, 15];
   function groupOf(name) {
     const n = String(name || '').replace(/^✏️ /, '').replace(/^[^\p{L}\p{N}]+\s*/u, '');
@@ -124,19 +124,19 @@
   // 인증 방식으로 바뀌기 전부터 쓰던 캐릭터는 계속 열어 둠 (처음 한 번 기록)
   function keptList() {
     try { let k = JSON.parse(localStorage.getItem('wmjCharKept') || 'null');
-      if (!Array.isArray(k)) { const m = mine(); k = m && m.kind ? [m.kind] : []; localStorage.setItem('wmjCharKept', JSON.stringify(k)); }
+      if (!Array.isArray(k)) { const m = mine(); k = m && m.kind ? [m.kind] : []; localStorage.setItem('wmjCharKept', JSON.stringify(k)); if (!m) localStorage.setItem('wmjFriends', '1'); }
+      if (!localStorage.getItem('wmjFriends')) { k = [...new Set([...k, ...OLD_STARTERS])]; localStorage.setItem('wmjCharKept', JSON.stringify(k)); localStorage.setItem('wmjFriends', '1'); }
       return k; } catch (e) { return []; }
   }
   function mine() { try { return JSON.parse(localStorage.getItem('wmjPochaLook') || 'null'); } catch (e) { return null; } }
   function progress(id) {
     if (isFriend(id)) return { open: true, have: 0, need: 0, level: 1, label: '오메추리', next: null, starter: true };
     const have = certCounts()[id] || 0, lv = LEVELS.filter(x => have >= x).length;
-    const starter = STARTERS.includes(id);
     // 예전부터 쓰던 캐릭터는 그대로 열어 둠
     const kept = keptList().includes(id);
-    const open = starter || kept || lv >= 1;
+    const open = kept || lv >= 1;
     const nextNeed = LEVELS.find(x => have < x) || null;
-    return { open, have, need: open ? (nextNeed || LEVELS[2]) : 1, level: Math.max(lv, open ? 1 : 0), label: GROUP[id] ? GROUP[id][0] : '', next: nextNeed, starter };
+    return { open, have, need: open ? (nextNeed || LEVELS[2]) : 1, level: Math.max(lv, open ? 1 : 0), label: GROUP[id] ? GROUP[id][0] : '', next: nextNeed, starter: false };
   }
   const isOpen = (id) => progress(id).open;
   const LV_NAME = ['', '친구', '단골', '장인'];

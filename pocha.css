@@ -119,7 +119,7 @@
 .pc-char.on { border-color:#ff7a1a; box-shadow:0 0 0 2px rgba(255,122,26,.25); }
 .pc-char.locked img { filter:grayscale(1) brightness(.7); opacity:.55; }
 .pc-char .lock { position:absolute; top:4px; right:4px; font-size:10px; background:rgba(0,0,0,.55); color:#fff; border-radius:8px; padding:1px 5px; font-family:sans-serif; }
-.pc-preview { background:#fbf6ea; border-radius:18px; }
+.pc-preview { background:#fbf6ea; border-radius:18px; height:190px; align-items:center; }
 
 .pc-doorcount.hot { background:#c8102e; color:#fff; }
 .pc-tabs { display:flex; gap:6px; margin-bottom:8px; }

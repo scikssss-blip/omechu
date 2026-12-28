@@ -60,8 +60,9 @@
   .sheet .box { background:#1b1529; width:100%; max-height:78vh; overflow-y:auto; border-radius:20px 20px 0 0; padding:16px 14px calc(18px + env(safe-area-inset-bottom)); box-sizing:border-box; }
   .sheet h3 { margin:14px 0 8px; font-size:13px; color:#cfc6e6; font-weight:700; } .sheet h3:first-child { margin-top:0; }
   .pv { position:sticky; top:-16px; z-index:2; margin:-16px -14px 10px; padding:14px 14px 10px; background:linear-gradient(#2a2040, #1b1529); display:flex; align-items:center; gap:14px; border-bottom:1px solid #3a3152; }
-  .pv .stage { position:relative; width:110px; height:110px; flex:none; border-radius:50%; background:radial-gradient(circle at 50% 60%, #4a3a6a, #1b1529 70%); }
-  .pv .stage img { position:absolute; left:5px; top:2px; width:100px; height:100px; animation:pvbob 2.4s ease-in-out infinite; filter:drop-shadow(0 6px 6px #0008); }
+  .pv .stage { position:relative; width:150px; height:150px; flex:none; border-radius:50%; background:radial-gradient(circle at 50% 60%, #4a3a6a, #1b1529 70%); }
+  .pv .stage .p3 { position:absolute; inset:0; }
+  .pv .stage img { position:absolute; left:12px; top:10px; width:126px; height:126px; animation:pvbob 2.4s ease-in-out infinite; filter:drop-shadow(0 6px 6px #0008); }
   .pv .stage .f { position:absolute; font-size:20px; bottom:58px; opacity:0; animation:pvfx 2.6s ease-out infinite; pointer-events:none; }
   .pv .stage .f:nth-child(3) { left:18px; animation-delay:-.9s; } .pv .stage .f:nth-child(4) { left:48px; animation-delay:-1.8s; } .pv .stage .f:nth-child(2) { left:76px; }
   .pv .nm { font-size:16px; font-weight:800; } .pv .sub { font-size:12px; color:#cfc6e6; margin-top:4px; line-height:1.5; }
@@ -106,6 +107,7 @@
 <script src="vs.js"></script>
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
+import { loadFriend, makeFriend, mountPreview } from './friends3d.js';
 
 // ═══ 기본 값 ═══
 const SUPABASE_URL = 'https://arodifxcwdehcezybhrh.supabase.co', SUPABASE_KEY = 'sb_publishable_fHCAe5O2yY_EPtZhdGPyJg_cHPkjgiB';
@@ -632,20 +634,34 @@ function nameTexture(text, mine) {
 }
 const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const people = new Map();   // sid → 사람
+// 추리와 친구들은 진짜 3D로 세움. 모델이 오기 전이나 못 불러오면 그림 그대로 보임
+const F3SIZE = 0.68, turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+function set3d(p) {
+  const d = p.d, want = !d.human && FoodChars.isFriend(d.kind) ? d.kind : null;
+  if (p.f3 && p.f3.kind !== want) { p.g.remove(p.f3.group); p.f3 = null; }
+  p.sp.visible = !p.f3; if (!want) return; if (p.f3) { p.f3.look(d.face, d.acc); return; }
+  loadFriend(want).then(m => { if (p.f3 || p.d.kind !== want || (!p.mine && !people.has(p.sid))) return; p.f3 = makeFriend(m, want, p.d.face, p.d.acc, p.mine ? 10 : 6); p.f3.size = F3SIZE; p.f3.fur(p.mine || !lowQ); p.g.add(p.f3.group); p.sp.visible = false; }).catch(() => {});
+}
+// 걷는 쪽을 보고, 앉으면 식탁 쪽을 보되 얼굴이 보이게 화면 쪽으로 조금 돌아앉음
+function move3d(p, T, dt, walking) {
+  const f = p.f3, c = Math.atan2(camera.position.x - p.g.position.x, camera.position.z - p.g.position.z); let a = p.yaw ?? c;
+  if (!walking) { if (p.t !== null) { const q = seatOf(p.t, p.s), tb = tables[p.t]; if (q && !tb.bar && !tb.solo) a = Math.atan2(tb.x - q.x, tb.z - q.z); } const lim = p.t !== null ? 0.8 : 0.5; a = c + Math.max(-lim, Math.min(lim, turn(a - c))); }
+  p.yawNow = (p.yawNow ?? a) + turn(a - (p.yawNow ?? a)) * Math.min(1, dt * 7); f.move(T, dt, walking, p.ph); f.group.rotation.y = p.yawNow;
+}
 function makePerson(sid, d, mine) {
   const g = new THREE.Group(); scene.add(g);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: d.human ? humanTexture(d.human) : charTexture(d.kind, d.face, d.acc), transparent: true, alphaTest: 0.08 })); sp.center.set(0.5, 0.06); sp.scale.set(1.5, 1.5, 1); g.add(sp);
   const nm = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTexture(d.nick, mine), transparent: true, depthTest: false })); nm.center.set(0.5, 0); nm.scale.set(1.5, 0.375, 1); nm.position.y = 1.55; nm.renderOrder = 5; g.add(nm);
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; g.add(sh);
   const p = { sid, g, sp, nm, sh, d, t: null, s: null, target: null, ph: Math.random() * 6, mine, look: lookKey(d), bubble: null, at: 0, fx: [] };
-  setFx(p, d.fx); people.set(sid, p); return p;
+  setFx(p, d.fx); people.set(sid, p); set3d(p); return p;
 }
 const lookKey = (d) => [d.kind, d.face, d.acc, d.nick, d.fx || 'none'].join('|');
 const fxTex = new Map();
 function emojiTexture(e) { if (fxTex.has(e)) return fxTex.get(e); const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.font = '46px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 32, 36); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; fxTex.set(e, t); return t; }
 function setFx(p, k) { for (const f of p.fx) p.g.remove(f); p.fx = []; const f = FX[k]; if (!f || !f.e) return;
   for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTexture(f.e), transparent: true, opacity: 0, depthWrite: false })); sp.scale.set(0.42, 0.42, 1); p.g.add(sp); p.fx.push(sp); } }
-function restyle(p, d) { p.d = d; p.look = lookKey(d); p.sp.material.map = charTexture(d.kind, d.face, d.acc); p.sp.material.needsUpdate = true; p.nm.material.map.dispose(); p.nm.material.map = nameTexture(d.nick, p.mine); setFx(p, d.fx); }
+function restyle(p, d) { p.d = d; p.look = lookKey(d); p.sp.material.map = charTexture(d.kind, d.face, d.acc); p.sp.material.needsUpdate = true; p.nm.material.map.dispose(); p.nm.material.map = nameTexture(d.nick, p.mine); setFx(p, d.fx); set3d(p); }
 function dropPerson(p) { scene.remove(p.g); p.nm.material.map.dispose(); if (p.bubble) { clearTimeout(p.bubble.tm); p.bubble.el.remove(); } people.delete(p.sid); }
 const seatOf = (t, s) => seats.find(q => q.t === t && q.i === s);
 function putSeat(p, t, s) { const q = seatOf(t, s); if (!q) return; p.t = t; p.s = s; p.target = null; p.g.position.set(q.x, q.y, q.z); p.sh.visible = false; }
@@ -1061,14 +1077,14 @@ function setLook(k, v) {
 function renderSheet() {
   const img = (k) => FoodChars.url(k, '#ffd36b', 'none', 'smile', false);
   const box = $('sheetbox'), keep = box.scrollTop, f = FX[myLook.fx] || FX.none;
-  const pv = `<div class="pv"><div class="stage"><img src="${FoodChars.url(myLook.kind, '#ffd36b', myLook.acc, myLook.face, false)}" alt="내 캐릭터">${f.e ? `<span class="f">${f.e}</span><span class="f">${f.e}</span><span class="f">${f.e}</span>` : ''}</div>
+  const pv = `<div class="pv"><div class="stage"><div class="p3"><img src="${FoodChars.url(myLook.kind, '#ffd36b', myLook.acc, myLook.face, false)}" alt="내 캐릭터"></div>${f.e ? `<span class="f">${f.e}</span><span class="f">${f.e}</span><span class="f">${f.e}</span>` : ''}</div>
     <div><div class="nm">${esc(myNick)}</div><div class="sub">${esc(FoodChars.name(myLook.kind))} · ${FACE_NAMES[myLook.face]}${myLook.acc !== 'none' ? ' · ' + ACC_NAMES[myLook.acc] : ''}${f.e ? '<br>' + f.e + ' ' + f.name : ''}</div><div class="sub">바꾸면 가게 손님들에게도 바로 보여요</div></div></div>`;
   box.innerHTML = pv + `<h3>캐릭터 <small style="font-weight:400">· 먹은 메뉴를 사진으로 인증하면 열리고 자라요</small></h3><div class="grid">${FoodChars.IDS.map(k => { const pr = FoodChars.progress(k); return `<button data-k="kind" data-v="${k}" class="${myLook.kind === k ? 'on' : ''} ${pr.open ? '' : 'lock'}"><img src="${img(k)}" alt="">${esc(FoodChars.name(k))}${pr.open ? (pr.level >= 2 ? `<span class="lk" style="background:#ffb02e;color:#1a1400">${'★'.repeat(pr.level - 1)}</span>` : '') : `<span class="lk">🔒 ${esc(pr.label)}</span>`}</button>`; }).join('')}</div>
     <h3>취향 효과 <small style="font-weight:400">· 머리 위로 떠올라요</small></h3><div class="grid">${Object.keys(FX).map(k => { const pr = fxProgress(k), f = FX[k]; return `<button data-k="fx" data-v="${k}" class="${myLook.fx === k ? 'on' : ''} ${pr.open ? '' : 'lock'}"><span class="fxe" style="${pr.open ? '' : 'filter:grayscale(1);opacity:.5'}">${f.e || '∅'}</span>${f.name}${pr.open ? (pr.level >= 2 ? `<span class="lk" style="background:#ffb02e;color:#1a1400">${'★'.repeat(pr.level - 1)}</span>` : '') : `<span class="lk">🔒 ${esc(pr.label)}</span>`}</button>`; }).join('')}</div>
     <h3>표정</h3><div class="opts">${FACE_KEYS.map(k => `<button data-k="face" data-v="${k}" class="${myLook.face === k ? 'on' : ''}">${FACE_NAMES[k]}</button>`).join('')}</div>
     <h3>장식</h3><div class="opts">${ACC_KEYS.map(k => `<button data-k="acc" data-v="${k}" class="${myLook.acc === k ? 'on' : ''}">${ACC_NAMES[k]}</button>`).join('')}</div>
     <div class="row" style="margin-top:16px"><button class="btn hot" id="sx" style="flex:1">완료</button></div>`;
-  box.scrollTop = keep;
+  box.scrollTop = keep; if (FoodChars.isFriend(myLook.kind)) mountPreview(box.querySelector('.p3'), myLook.kind, myLook.face, myLook.acc).catch(() => {});
   $('sheetbox').querySelectorAll('[data-k]').forEach(b => b.onclick = () => setLook(b.dataset.k, b.dataset.v));
   $('sx').onclick = () => { $('sheet').style.display = 'none'; };
 }
@@ -1095,7 +1111,7 @@ $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').style.disp
 let lowQ = false, fpsT = 0, fpsN = 0, slowAsked = false;
 const pointLights = () => lanterns.filter(l => l.L).map(l => l.L);
 function setQuality(low, byUser) {
-  lowQ = low; try { localStorage.setItem('wmj3dLow', low ? '1' : '0'); } catch (e) {}
+  lowQ = low; for (const p of people.values()) if (p.f3) p.f3.fur(p.mine || !low); try { localStorage.setItem('wmj3dLow', low ? '1' : '0'); } catch (e) {}
   renderer.setPixelRatio(low ? 1 : Math.min(1.5, window.devicePixelRatio || 1)); resize();
   rainGeo.setDrawRange(0, low ? Math.floor(RN * 0.35) * 2 : RN * 2);
   pointLights().forEach((L, i) => { L.visible = !low || i < 2; });
@@ -1243,7 +1259,8 @@ function frame(now) {
   for (const p of people.values()) {
     let walking = false;
     if (p.target && p.t === null) { const q = p.g.position, dx = p.target.x - q.x, dz = p.target.z - q.z, d = Math.hypot(dx, dz);
-      if (d < 0.08) { p.target = null; if (p.mine) { track(); if (goDoor) { const id = goDoor; goDoor = null; enterShop(id); } } } else { walking = true; const st = Math.min(d, (p.mine ? 4.2 : 4.2 + Math.min(4, d * 0.6)) * mdt), ox = q.x, oz = q.z; q.x += dx / d * st; q.z += dz / d * st; avoid(q); if (Math.hypot(q.x - ox, q.z - oz) < st * 0.2) { p.target = null; if (p.mine) { track(); if (goDoor) { const id = goDoor; goDoor = null; enterShop(id); } } } p.sp.scale.x = (dx * Math.cos(cam.az) - dz * Math.sin(cam.az)) < 0 ? -1.5 : 1.5; } }
+      if (d < 0.08) { p.target = null; if (p.mine) { track(); if (goDoor) { const id = goDoor; goDoor = null; enterShop(id); } } } else { walking = true; const st = Math.min(d, (p.mine ? 4.2 : 4.2 + Math.min(4, d * 0.6)) * mdt), ox = q.x, oz = q.z; p.yaw = Math.atan2(dx, dz); q.x += dx / d * st; q.z += dz / d * st; avoid(q); if (Math.hypot(q.x - ox, q.z - oz) < st * 0.2) { p.target = null; if (p.mine) { track(); if (goDoor) { const id = goDoor; goDoor = null; enterShop(id); } } } p.sp.scale.x = (dx * Math.cos(cam.az) - dz * Math.sin(cam.az)) < 0 ? -1.5 : 1.5; } }
+    if (p.f3) move3d(p, T, mdt, walking);
     p.sp.position.y = walking ? Math.abs(Math.sin(T * 9 + p.ph)) * 0.16 : Math.sin(T * 2 + p.ph) * 0.035;
     p.sp.scale.y = 1.5 * (1 + (walking ? 0 : Math.sin(T * 2 + p.ph) * 0.025));
     for (let i = 0; i < p.fx.length; i++) { const k = (T * 0.42 + i / 3 + p.ph) % 1, f = p.fx[i]; f.position.set(Math.sin(i * 2.1 + p.ph) * 0.5 + Math.sin(k * 5) * 0.08, 1.05 + k * 0.95, 0.02); f.material.opacity = Math.sin(k * Math.PI) * 0.95; const sc = 0.3 + k * 0.2; f.scale.set(sc, sc, 1); }

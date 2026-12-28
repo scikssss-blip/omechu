@@ -560,13 +560,13 @@
   }
   function renderDress() {
     const el = document.getElementById('pc-dress-body'); if (!el || !window.FoodChars) return;
-    if (!FoodChars.isOpen(me.kind)) me.kind = 'onigiri';
+    if (!FoodChars.isOpen(me.kind)) me.kind = 'churi';
     const chars = FoodChars.IDS.map(id => { const pr = FoodChars.progress(id); const on = me.kind === id;
       return `<button class="pc-char ${on ? 'on' : ''} ${pr.open ? '' : 'locked'}" onclick="Pocha.setLook('kind','${id}')" aria-label="${FoodChars.name(id)}${pr.open ? '' : ' (잠김)'}">
         <img src="${FoodChars.url(id, me.color, 'none', 'smile', false)}" alt="">${pr.open ? (pr.level >= 2 ? `<span class="lock" style="background:#ffb02e;color:#1a1400">${'★'.repeat(pr.level - 1)} ${FoodChars.LV_NAME[pr.level]}</span>` : '') : `<span class="lock">🔒 ${pr.label}</span>`}<span class="nm">${FoodChars.name(id)}</span></button>`; }).join('');
     const openN = FoodChars.IDS.filter(FoodChars.isOpen).length;
     el.innerHTML = `
-      <div class="pc-preview">${avatarSVG(me, 112)}</div>
+      <div class="pc-preview" id="pc-preview">${avatarSVG(me, 112)}</div>
       <div style="font-size:12px;color:var(--muted)">음식 친구 <b style="color:var(--text)">${openN}</b>/${FoodChars.IDS.length} · 먹은 메뉴를 사진으로 인증하면 새 친구가 열리고 자라요</div>
       <div class="pc-chars">${chars}</div>
       ${FoodChars.isFriend(me.kind) ? '' : `<div style="font-size:12px;color:var(--muted)">신발 색</div>
@@ -576,6 +576,7 @@
       <div style="font-size:12px;color:var(--muted)">표정</div>
       <div class="pc-opts">${FACES.map(([k, n]) => `<button class="${me.face === k ? 'on' : ''}" onclick="Pocha.setLook('face','${k}')">${n}</button>`).join('')}</div>
       <button class="cta-btn crave-btn" style="margin-top:4px" onclick="Pocha.closeDress()">이걸로 할게요</button>`;
+    if (FoodChars.isFriend(me.kind)) import('/friends3d.js').then(f => { const b = document.getElementById('pc-preview'); if (b) return f.mountPreview(b, me.kind, me.face, me.acc); }).catch(() => {});   // 못 불러오면 그림 그대로
   }
   // 새로 열린 친구 알림
   function checkNewFriends() {
