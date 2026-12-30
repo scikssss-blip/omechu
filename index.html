@@ -9294,7 +9294,7 @@ const FOOD_QUESTIONS = DAILY_QUESTIONS.filter(q => q.opts.every(o => o.menu));
 // 날짜를 정해 둔 질문 (릴스 올리는 날 등). 값은 질문의 첫 번째 선택지 이름 + 두 번째 선택지 이름. 지난 날짜도 지우지 않음(어제 결과·주간 리포트가 봄)
 // 날짜를 정해 둔 날에만 쓰는 질문. 위 목록에 더하면 지난 날짜 질문이 밀려 바뀌므로 따로 둠
 const PINNED_ONLY = [
-  { q:'평생 안 변하는 당신의 신념은?', opts:[{label:'부먹', emoji:'🥢', menu:'탕수육'},{label:'찍먹', emoji:'🥣', menu:'탕수육'}] },
+  { q:'평생 안 변하는 당신의 신념은?', opts:[{label:'부먹', emoji:'🥢', menu:'탕수육'},{label:'찍먹', emoji:'🥣', menu:'탕수육', img:'/images/찍먹.webp'}] },
 ];
 const PINNED_QUESTIONS = { '2026-12-28': ['짜장면', '짬뽕'], '2026-12-29': ['짜장면', '짬뽕'], '2026-12-30': ['짜장면', '짬뽕'], '2026-12-31': ['부먹', '찍먹'], '2027-1-1': ['부먹', '찍먹'] };
 function questionOf(d) {
@@ -9307,7 +9307,7 @@ function questionOf(d) {
 
 // 오늘의 질문 선택지 아이콘: 설정된 이미지 있으면 이미지, 없으면 이모지 (인라인용)
 function qOptIcon(opt, px) {
-  const img = getMenuImg(opt.menu || opt.label);
+  const img = opt.img || getMenuImg(opt.menu || opt.label);
   if (img) return `<img loading="lazy" decoding="async" src="${img}" style="width:${px}px;height:${px}px;border-radius:5px;object-fit:cover;vertical-align:middle" onerror="this.outerHTML='${opt.emoji}'">`;
   return opt.emoji;
 }
@@ -9370,7 +9370,7 @@ function renderDailyQInto(cardId, dateId) {
   const draw = (counts, votedIdx) => {
     const total = counts.reduce((a, b) => a + b, 0);
     if (votedIdx === null) {
-      card.innerHTML = `<div class="dq-q">${q.q}</div><div class="dq-opts">${q.opts.map((opt, i) => `<button class="dq-opt" onclick="voteDailyQ(${i})">${wcFoodVisual({ name: opt.menu || opt.label, emoji: opt.emoji }, 52)}${window.FoodChars ? `<img class="dq-fr" alt="" src="${FoodChars.url(i ? 'tomato' : 'gomtang', '', 'none', 'happy')}">` : ''}<span>${opt.label}</span></button>`).join('')}</div><div class="dq-foot">누르면 다른 사람들 결과가 바로 보여요</div>`;
+      card.innerHTML = `<div class="dq-q">${q.q}</div><div class="dq-opts">${q.opts.map((opt, i) => `<button class="dq-opt" onclick="voteDailyQ(${i})">${wcFoodVisual({ name: opt.menu || opt.label, emoji: opt.emoji, photo: opt.img }, 52)}${window.FoodChars ? `<img class="dq-fr" alt="" src="${FoodChars.url(i ? 'tomato' : 'gomtang', '', 'none', 'happy')}">` : ''}<span>${opt.label}</span></button>`).join('')}</div><div class="dq-foot">누르면 다른 사람들 결과가 바로 보여요</div>`;
       return;
     }
     const pick = dailyQEatPick(q, counts, votedIdx), mine = q.opts[votedIdx] === pick;
@@ -9803,8 +9803,8 @@ function getRoundName(remaining) {
 // 음식 사진 칸: 담긴 칸 너비를 꽉 채우는 정사각형 (cap: 최대 크기, 우승 카드처럼 큰 칸에서만 씀)
 function wcFoodVisual(item, size, cap) {
   const max = cap ? cap + 'px' : '100%', fontSize = Math.round((cap || size) * 0.6);
-  const img = getMenuImg(item.name), box = `width:100%;max-width:${max};aspect-ratio:1/1;margin:0 auto 7px;border-radius:10px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:${fontSize}px;line-height:1`;
-  if (img) return `<div style="${box}"><img loading="lazy" decoding="async" src="${img}" alt="" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.parentElement.innerHTML='${item.emoji}'"></div>`;
+  const img = item.photo || getMenuImg(item.name), box = `width:100%;max-width:${max};aspect-ratio:1/1;margin:0 auto 7px;border-radius:10px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:${fontSize}px;line-height:1`;
+  if (img) return `<div style="${box}"><img loading="lazy" decoding="async" src="${img}" alt="" style="width:100%;height:100%;object-fit:cover;${item.photo ? 'object-position:right;' : ''}display:block" onerror="this.parentElement.innerHTML='${item.emoji}'"></div>`;
   return `<div style="${box}">${item.emoji}</div>`;
 }
 
