@@ -9292,11 +9292,15 @@ const DAILY_QUESTIONS = [
 // 홈 '오늘의 투표'는 고르면 바로 먹으러 갈 수 있게 음식 질문만 돌림
 const FOOD_QUESTIONS = DAILY_QUESTIONS.filter(q => q.opts.every(o => o.menu));
 // 날짜를 정해 둔 질문 (릴스 올리는 날 등). 값은 질문의 첫 번째 선택지 이름 + 두 번째 선택지 이름. 지난 날짜도 지우지 않음(어제 결과·주간 리포트가 봄)
-const PINNED_QUESTIONS = { '2026-12-28': ['짜장면', '짬뽕'], '2026-12-29': ['짜장면', '짬뽕'], '2026-12-30': ['짜장면', '짬뽕'] };
+// 날짜를 정해 둔 날에만 쓰는 질문. 위 목록에 더하면 지난 날짜 질문이 밀려 바뀌므로 따로 둠
+const PINNED_ONLY = [
+  { q:'평생 안 변하는 당신의 신념은?', opts:[{label:'부먹', emoji:'🥢', menu:'탕수육'},{label:'찍먹', emoji:'🥣', menu:'탕수육'}] },
+];
+const PINNED_QUESTIONS = { '2026-12-28': ['짜장면', '짬뽕'], '2026-12-29': ['짜장면', '짬뽕'], '2026-12-30': ['짜장면', '짬뽕'], '2026-12-31': ['부먹', '찍먹'], '2027-1-1': ['부먹', '찍먹'] };
 function questionOf(d) {
   if (FOOD_QUESTIONS.length === 0) return null;
   const pin = PINNED_QUESTIONS[`${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`];
-  const pinned = pin && FOOD_QUESTIONS.find(q => q.opts[0].label === pin[0] && q.opts[1].label === pin[1]);
+  const pinned = pin && [...FOOD_QUESTIONS, ...PINNED_ONLY].find(q => q.opts[0].label === pin[0] && q.opts[1].label === pin[1]);
   const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
   return pinned || FOOD_QUESTIONS[seed % FOOD_QUESTIONS.length];
 }
