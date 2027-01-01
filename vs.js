@@ -42,7 +42,7 @@
   }
 
   function say(m) { if (typeof window.showToast === 'function') window.showToast(m); else if (typeof window.__vsToast === 'function') window.__vsToast(m); }
-  const OPT_IMG = { '부먹': '/images/탕수육.webp', '찍먹': '/images/찍먹.webp' }; // 메뉴 이름이 아닌 선택지의 사진
+  const OPT_IMG = { '부먹': '/images/탕수육.webp', '찍먹': '/images/찍먹.webp', '팥붕': '/images/팥붕.webp', '슈붕': '/images/슈붕.webp' }; // 메뉴 이름이 아닌 선택지의 사진
   const img = (n) => { if (OPT_IMG[n]) return OPT_IMG[n]; try { if (typeof window.getMenuImg === 'function') { const u = window.getMenuImg(n); if (u) return u; } const db = window.menuDB || []; const m = db.find((x) => x.name === n && x.img) || db.find((x) => x.img && n.length >= 2 && x.name.startsWith(n)); return m && m.img || null; } catch (e) { return null; } };
   const emo = (n) => { const db = window.menuDB || []; const m = db.find((x) => x.name === n) || db.find((x) => n.length >= 2 && x.name.startsWith(n)); return m ? m.emoji : '🍽️'; };
 
